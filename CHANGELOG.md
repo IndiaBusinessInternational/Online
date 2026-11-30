@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.39
+
+v20.39 — 🌐 IBI Sites listed on the Software page (Founder 30 Nov 2026: "i want it to be added to our Company website IBI eCommerce Marketplace for sale"). New dp-card before the Bill Manager card: icon, og-banner, 114 templates incl. the 10 new publishing templates (IBI Apps v1.26.0), ₹499 once in India / $19 worldwide lifetime (Founder: "Ok. Keep that."), links to apps…/sites/app/ and /sites/. Software/eBooks header badge v20.26 → v20.39 on the Software page.
+
 ## v20.38
 
 v20.38 — 📦 Clay curry pots and clay kadhai back to real stock. Founder: "Stock Available. Sort the issue". The stock sync matches listings to Stock app rows by title; three matched wrong: 9 inch curry pot WITH handle (336436) and the no-handle curry pot (387564) both took the empty "Clay Curry Pot with Lid, 24x24x15 cm" row (0; real 7 and 20), and the clay kadhai (383592) took the ALUMINIUM kadhai's 16 (real 24). Backend v20.38 (Apps Script Version 123) adds `STOCK_SYNC_PINS`: product id -> exact Stock app row id, which wins over the title match. Offline test: only these 3 change. Live 11:17 AM: 7 / 20 / 24.
