@@ -2,7 +2,7 @@
 
 ## v20.39
 
-v20.39 — 🌐 IBI Sites listed on the Software page (Founder 30 Nov 2026: "i want it to be added to our Company website IBI eCommerce Marketplace for sale"). New dp-card before the Bill Manager card: icon, og-banner, 114 templates incl. the 10 new publishing templates (IBI Apps v1.26.0), ₹499 once in India / $19 worldwide lifetime (Founder: "Ok. Keep that."), links to apps…/sites/app/ and /sites/. Software/eBooks header badge v20.26 → v20.39 on the Software page.
+v20.39 — 🌐 IBI Sites listed on the Software page (Founder 30 Nov 2026: "i want it to be added to our Company website IBI eCommerce Marketplace for sale"). New dp-card before the Bill Manager card: icon, og-banner, 114 templates incl. the 10 new publishing templates (IBI Apps v1.26.0), ₹499 once in India / $19 worldwide lifetime (Founder: "Ok. Keep that."), links to apps…/sites/app/ and /sites/.
 
 ## v20.38
 
