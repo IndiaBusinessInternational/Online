@@ -40,7 +40,8 @@ const FEED   = 'https://script.google.com/macros/s/AKfycbyJw77dIdd0f2e8UDJIRefW_
 const BRAND  = 'iINTELLIGENCEi';
 // Bump when productPage() changes, so every /p/ page is rewritten on the next run
 // even if no listing changed (2 = v20.0: variation ?v= links, ProductGroup, policy links).
-const PAGE_TEMPLATE = 6;   // 6 = v20.27: no MRP/discount, cleaned titles and highlights, "eCommerce from India"
+const PAGE_TEMPLATE = 7;   // 7 = v20.40: Google tag (Google Ads AW-10874268135)
+// was: 6   // 6 = v20.27: no MRP/discount, cleaned titles and highlights, "eCommerce from India"
 
 // ── small helpers ─────────────────────────────────────────────────────────────
 const esc = s => String(s == null ? '' : s)
@@ -381,6 +382,8 @@ function productPage(p, slug) {
     'fbq("init","1032825588961100");fbq("track","PageView");' +
     '(function(){var k="ibi_vc_' + esc(p.productId || '') + '",seen=false;try{seen=!!sessionStorage.getItem(k);sessionStorage.setItem(k,"1");}catch(e){}' +
     'if(!seen)fbq("track","ViewContent",{content_ids:["' + esc(p.productId || '') + '"],content_type:"product",value:' + (Number(pr.min) || 0) + ',currency:"INR"});})();</script>\n' +
+    '<script async src="https://www.googletagmanager.com/gtag/js?id=AW-10874268135"></script>\n' +
+    '<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag("js",new Date());gtag("config","AW-10874268135");</script>\n' +
     '</head>\n<body>\n' +
     '<div class="top"><a href="/">🛍️ IBI Marketplace — India Business International</a></div>\n' +
     '<div class="wrap">\n' +

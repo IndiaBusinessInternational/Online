@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.40
+
+v20.40 — 📈 Google Ads purchase tracking (Founder 30 Nov 2026: "Yes, add tag"). Google tag AW-10874268135 on the storefront and on every /p/ page (build-catalogue.js PAGE_TEMPLATE 7, the 30-min snapshot rewrites the pages). Conversion action "Marketplace Purchase" (send_to AW-10874268135/tQKnCI3NwMIdEOfToMEo, Purchase goal, primary, every, value = order total INR, transaction_id = order id) fires in ibiRzpDone right after the Meta Pixel Purchase, i.e. only after Razorpay verification. Enhanced conversions OFF (no customer data). Privacy Policy section 4 names Google Ads. Frontend only; backend stays v20.38.
+
 ## v20.39
 
 v20.39 — 🌐 IBI Sites listed on the Software page (Founder 30 Nov 2026: "i want it to be added to our Company website IBI eCommerce Marketplace for sale"). New dp-card before the Bill Manager card: icon, og-banner, 114 templates incl. the 10 new publishing templates (IBI Apps v1.26.0), ₹499 once in India / $19 worldwide lifetime (Founder: "Ok. Keep that."), links to apps…/sites/app/ and /sites/.

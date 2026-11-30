@@ -2469,6 +2469,13 @@ table.cx-grid input.cx-prodsize { width: 130px; padding: 5px 6px; border: 1px so
     window.ibiPixelView=function(id,val){try{var k='ibi_vc_'+id;if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');}catch(e){}
       window.ibiPixel('ViewContent',{content_ids:[String(id)],content_type:'product',value:Number(val)||0,currency:'INR'});};
   </script>
+  <!-- Google tag (Google Ads), v20.40. Ad clicks and verified purchases (order value only). No customer data is passed. -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=AW-10874268135"></script>
+  <script>
+    window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+    gtag('js',new Date());gtag('config','AW-10874268135');
+    window.ibiGadsPurchase=function(orderId,value){try{gtag('event','conversion',{send_to:'AW-10874268135/tQKnCI3NwMIdEOfToMEo',value:Number(value)||0,currency:'INR',transaction_id:String(orderId||'')});}catch(e){}};
+  </script>
   <!-- EmailJS SDK -->
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script>
@@ -3103,9 +3110,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.39';
+window.IBI_VERSION      = 'v20.40';
 window.IBI_VERSION_DATE = '30 Nov 2026';
-window.IBI_VERSION_NOTE = 'v20.39 — 🌐 IBI SITES IS NOW ON THE SOFTWARE PAGE. Make your business website in minutes from 114 templates, now with 10 for publishers and authors (book catalogue, genre filters, author pages, sample chapters, manuscript submissions, Amazon buy buttons). Pay once: ₹499 in India, $19 worldwide, lifetime.';
+window.IBI_VERSION_NOTE = 'v20.40 — 📈 GOOGLE ADS PURCHASE TRACKING. The Google tag now runs on the home page and every product page, and a paid order (only after Razorpay confirms the payment) tells Google Ads the order value, so the ad account can see which ads bring real sales. Only the order number and total are sent, never your name, phone, email or address. The Privacy Policy names Google Ads next to the Meta Pixel.';
+window.IBI_VERSION_NOTE_PREV60 = 'v20.39 — 🌐 IBI SITES IS NOW ON THE SOFTWARE PAGE. Make your business website in minutes from 114 templates, now with 10 for publishers and authors (book catalogue, genre filters, author pages, sample chapters, manuscript submissions, Amazon buy buttons). Pay once: ₹499 in India, $19 worldwide, lifetime.';
 window.IBI_VERSION_NOTE_PREV59 = 'v20.38 — 📦 Clay curry pots and the clay kadhai show their real stock again. Three listings were reading the wrong Stock app row by title (an empty curry pot row, and the aluminium kadhai), so two showed Out of Stock with pots on the shelf. Each now reads its own exact stock row. Backend v20.38.';
 window.IBI_VERSION_NOTE_PREV58 = 'v20.37 — 📦 Thulasi Mani Maalai is back in stock. The stock sync now counts pooja malas (Thulasi, Tulasi, Tulsi) from the Stock app, not the fashion jewellery register, so all 53 options show their real stock. Backend v20.37.';
 window.IBI_VERSION_NOTE_PREV57 = 'v20.36 — 🔐 A Seller Central tab that was already signed in before v20.35 now switches to the new all-day sign-in by itself, so nobody has to sign in again. Backend v20.35 (no change).';
@@ -15373,6 +15381,7 @@ function ibiRzpDone(orderId, c, items, total, address, method, serverMail) {
   } catch (e) {}
   setTimeout(function () { try { sendOrderEmail(orderId, c, items.map(function (i) { return { title: i.title, qty: i.qty, price: i.price, total: i.total }; }), total, null, { serverMail: !!serverMail }); } catch (e) {} }, 1000);
   if (window.ibiPixel) window.ibiPixel('Purchase', { value: Number(total) || 0, currency: 'INR', content_type: 'product', num_items: items.reduce(function (n, i) { return n + (Number(i.qty) || 1); }, 0) }, { eventID: String(orderId) });
+  if (window.ibiGadsPurchase) window.ibiGadsPurchase(orderId, total);
   showZohoPaymentSuccess(orderId, Number(total), c.name, 'via Razorpay' + (method ? ' · ' + String(method).toUpperCase() : '') + ' · verified by IBI');
 }
 
