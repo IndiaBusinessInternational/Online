@@ -3113,9 +3113,9 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.40';
-window.IBI_VERSION_DATE = '30 Nov 2026';
-window.IBI_VERSION_NOTE = 'v20.40 — 📈 GOOGLE ADS PURCHASE TRACKING. The Google tag now runs on the home page and every product page, and a paid order (only after Razorpay confirms the payment) tells Google Ads the order value, so the ad account can see which ads bring real sales. Only the order number and total are sent, never your name, phone, email or address. The Privacy Policy names Google Ads next to the Meta Pixel.';
+window.IBI_VERSION      = 'v20.41';
+window.IBI_VERSION_DATE = '3 Dec 2026';
+window.IBI_VERSION_NOTE = 'Seller edit form: a size and colour grid now opens with its saved stock, renaming an option keeps its price, MRP, stock, title, photos and sizes, and stock fill matches colour and size.';
 window.IBI_VERSION_NOTE_PREV60 = 'v20.39 — 🌐 IBI SITES IS NOW ON THE SOFTWARE PAGE. Make your business website in minutes from 114 templates, now with 10 for publishers and authors (book catalogue, genre filters, author pages, sample chapters, manuscript submissions, Amazon buy buttons). Pay once: ₹499 in India, $19 worldwide, lifetime.';
 window.IBI_VERSION_NOTE_PREV59 = 'v20.38 — 📦 Clay curry pots and the clay kadhai show their real stock again. Three listings were reading the wrong Stock app row by title (an empty curry pot row, and the aluminium kadhai), so two showed Out of Stock with pots on the shelf. Each now reads its own exact stock row. Backend v20.38.';
 window.IBI_VERSION_NOTE_PREV58 = 'v20.37 — 📦 Thulasi Mani Maalai is back in stock. The stock sync now counts pooja malas (Thulasi, Tulasi, Tulsi) from the Stock app, not the fashion jewellery register, so all 53 options show their real stock. Backend v20.37.';
@@ -5320,8 +5320,8 @@ function ibiAutoSyncStock(reason) {
     // anything older than a minute instead of trusting the 5-minute cache.
     try { ibiFillStockFromApp(null, reason === 'edit' ? 'edit' : true); } catch (e) {}
     setTimeout(function () {
-      _ibiAutoSyncNote('🔄 Stock, product &amp; package size and weight are kept in step with the ' +
-                       'Stock Availability and Order Processing apps — no need to fill them by hand.');
+      _ibiAutoSyncNote('🔄 Blank stock, size and weight boxes are filled from the Stock Availability and ' +
+                       'Order Processing apps. Saved figures are shown as they are — press 📦 to re-read stock.');
     }, 2500);
   }, reason === 'grid' ? 700 : 1100);
 }
@@ -5650,6 +5650,27 @@ function ibiStockLookup(rows, name, idf) {
   };
 }
 
+// A colour or size variant may only read a Stock app row of its OWN colour and size. The
+// word matcher cannot see a one-letter size and barely weighs a colour, so every row of a
+// colour x size listing used to read one and the same stock row (v20.41). A row naming no
+// colour/size at all still serves every variant (one shelf, two handle colours).
+var _IBI_VAR_COLOUR_RE = /\b(black|white|red|blue|green|yellow|purple|violet|pink|orange|brown|grey|gray|gold|golden|silver|maroon|teal|turquoise|olive|navy|magenta|cyan|beige|cream|peach|lavender|mint|coral|bronze|copper)\b/g;
+var _IBI_VAR_SIZE_RE = /\b(xs|s|m|l|xl|xxl|xxxl|[2-5]xl)\b/g;
+function _ibiVarWords(text, re) {
+  var t = String(text || '').toLowerCase().replace(/['\u2019]s\b/g, '').replace(/\bgrey\b/g, 'gray').replace(/\bgolden\b/g, 'gold');
+  return (t.match(re) || []).filter(function (w, i, a) { return a.indexOf(w) === i; }).sort().join(' ');
+}
+function _ibiVariantStockHit(rows, axes, opts, query, idf) {
+  var pool = rows || [];
+  (axes || []).forEach(function (a, i) {
+    var re = /colou?r/i.test(a.name || '') ? _IBI_VAR_COLOUR_RE : (/size/i.test(a.name || '') ? _IBI_VAR_SIZE_RE : null);
+    var want = re ? _ibiVarWords((opts || [])[i], re) : '';
+    if (!want) return;
+    pool = pool.filter(function (r) { var has = _ibiVarWords(r.product, re); return !has || has === want; });
+  });
+  return ibiStockLookup(pool, query, idf);
+}
+
 // Button handler. Fills every combination row (matching each row's Quantity option to
 // the matching "N Qty" stock row) for variation products, else the single ③ Stock.
 // `auto` = the automatic sync calling in: no toasts, no scrolling, no complaint about a
@@ -5755,11 +5776,11 @@ function ibiFillStockFromApp(btn, auto) {
         // Build the query from EVERY axis (pack quantity, capacity, size...) so each row
         // is matched against its own variant - quantity and capacity are hard gates in
         // the matcher, so a 2 Qty row can never take the 1 Qty figure.
-        var hit = ibiStockLookup(rows, _ibiRowQuery(base, axes, opts), _stockIdf);
+        var hit = _ibiVariantStockHit(rows, axes, opts, _ibiRowQuery(base, axes, opts), _stockIdf);
         var el = tr.querySelector('.cx-stock');
-        // The silent background sync leaves a hand-typed count alone; the button overwrites.
-        if (el && auto && el.getAttribute('data-stock-manual') === '1') {
-          report.push(opts.join('/') + ' = kept your typed figure');
+        // The silent background sync leaves a saved or hand-typed count alone; the button overwrites.
+        if (el && auto && el.hasAttribute('data-stock-manual')) {
+          report.push(opts.join('/') + ' = kept');
         } else if (hit && el) {
           _ibiFillSet(el, hit.sellable); filled++;
           report.push(opts.join('/') + ' = ' + hit.sellable + ' ("' + hit.product.slice(0, 30) + '")');
@@ -11716,6 +11737,7 @@ function resetVariationForm() {
   document.getElementById('ap_variations').value = '[]';
   _varTypeCounter = 0;
   _varRowCounters = {};
+  window._cxCache = {};
   // Reset combine-axes (matrix) mode too.
   var cb = document.getElementById('ap_combine_axes'); if (cb) cb.checked = false;
   var cs = document.getElementById('combosSection');   if (cs) cs.style.display = 'none';
@@ -11988,6 +12010,28 @@ function _cartesian(axes) {
 
 function _comboKey(opts) { return opts.join(' ▸ '); }
 
+// A combination row is also identified by the option BOXES that make it, which stay the same
+// while the seller renames an option. Rows are remembered here by that id, so a rename (even
+// through a half-typed or emptied box) keeps price, MRP, stock, title, photos and sizes.
+window._cxCache = {};
+function _comboBoxIds() {
+  var maps = [];
+  document.querySelectorAll('#varTypesContainer .var-type-card').forEach(function(card) {
+    var nameEl = document.getElementById(card.id + '_name');
+    if (!nameEl || !nameEl.value.trim()) return;
+    var map = {};
+    card.querySelectorAll('.var-row .var-name-input').forEach(function(inp) {
+      var v = (inp.value || '').trim().toLowerCase(), row = inp.closest('.var-row');
+      if (v && !map['=' + v] && row) map['=' + v] = row.id;
+    });
+    if (Object.keys(map).length) maps.push(map);
+  });
+  return maps;
+}
+function _comboBoxKey(maps, opts) {
+  return opts.map(function(o, i){ return (maps[i] || {})['=' + String(o).toLowerCase()] || o; }).join('|');
+}
+
 // The last serialized combos, keyed by combination — used as the fallback for fields
 // that have NO input in the current mode (boxed shows L×W×H, apparel shows Size), so
 // flipping 📐 Boxed ↔ Apparel never silently discards the other mode's values.
@@ -12006,7 +12050,7 @@ function _snapshotCombos() {
   var prevJson = _prevMatrixByKey();
   document.querySelectorAll('#combosGridBody tr').forEach(function(tr) {
     var key = tr.getAttribute('data-key'); if (!key) return;
-    var saved = prevJson[key] || {};
+    var saved = prevJson[key] || tr._cxCarry || {};
     // An input that exists wins (even when blank — the seller may have cleared it);
     // only a field with no input at all falls back to what was last serialized.
     var g = function(sel, savedKey){
@@ -12015,7 +12059,9 @@ function _snapshotCombos() {
       return (savedKey && saved[savedKey]) ? String(saved[savedKey]) : '';
     };
     var imgEl = tr.querySelector('.cx-img-input');
+    var stEl = tr.querySelector('.cx-stock');
     map[key] = {
+      keep:  stEl ? stEl.getAttribute('data-stock-manual') : null,
       on:    tr.querySelector('.cx-on') ? tr.querySelector('.cx-on').checked : true,
       price: g('.cx-price'), mrp: g('.cx-mrp'), stock: g('.cx-stock'),
       title: g('.cx-title'),
@@ -12024,6 +12070,8 @@ function _snapshotCombos() {
       prodSize: g('.cx-prodsize', 'prodSize'), prodWt: g('.cx-prodwt'),
       imgs:  imgEl ? imgEl.value : ''
     };
+    var boxKey = tr.getAttribute('data-box');
+    if (boxKey) window._cxCache[boxKey] = map[key];
   });
   return map;
 }
@@ -12052,6 +12100,8 @@ function buildCombos() {
   }
 
   var prev = _snapshotCombos();
+  var boxMaps = _comboBoxIds();
+  var carried = [];
   var mainPrice = (document.getElementById('ap_price') || {}).value || '';
   var mainMrp   = (document.getElementById('ap_mrp')   || {}).value || '';
   var mainStock = (document.getElementById('ap_stock') || {}).value || '';
@@ -12083,10 +12133,12 @@ function buildCombos() {
 
   body.innerHTML = combos.map(function(opts) {
     var key = _comboKey(opts);
-    var d = prev[key] || {};
+    var boxKey = _comboBoxKey(boxMaps, opts);
+    var d = window._cxCache[boxKey] || prev[key] || {};
+    carried.push(d);
     var on = (d.on === undefined) ? true : d.on;
     var imgs = d.imgs || '';
-    return '<tr data-key="' + _escAttr(key) + '"' + (on ? '' : ' class="cx-off"') + '>' +
+    return '<tr data-key="' + _escAttr(key) + '" data-box="' + _escAttr(boxKey) + '"' + (on ? '' : ' class="cx-off"') + '>' +
       '<td class="cx-onoff"><input type="checkbox" class="cx-on"' + (on ? ' checked' : '') +
         ' onchange="onComboToggle(this)" style="accent-color:#4f46e5;"></td>' +
       opts.map(function(o){ return '<td class="cx-axis">' + _esc(o) + '</td>'; }).join('') +
@@ -12125,6 +12177,11 @@ function buildCombos() {
       '</td></tr>';
   }).join('');
 
+  Array.prototype.forEach.call(body.querySelectorAll('tr'), function(tr, i) {
+    tr._cxCarry = carried[i];
+    var st = tr.querySelector('.cx-stock');
+    if (st && carried[i] && carried[i].keep) st.setAttribute('data-stock-manual', carried[i].keep);
+  });
   // Render each combo's image cell thumbnail from its saved list.
   body.querySelectorAll('.cx-imgcell').forEach(function(cell){ refreshVarImgCell(cell); });
   if (cnt) cnt.textContent = combos.length + ' combination' + (combos.length > 1 ? 's' : '');
@@ -12229,7 +12286,7 @@ function syncMatrixField() {
   document.querySelectorAll('#combosGridBody tr').forEach(function(tr) {
     var key = tr.getAttribute('data-key'); if (!key) return;
     var opts = key.split(' ▸ ');
-    var saved = prevJson[key] || {};
+    var saved = prevJson[key] || tr._cxCarry || {};
     var g = function(sel, savedKey){
       var el = tr.querySelector(sel);
       if (el) return el.value.trim();
@@ -12260,6 +12317,8 @@ function loadMatrixForEdit(obj) {
   var container = document.getElementById('varTypesContainer');
   if (container) container.innerHTML = '';
   _varTypeCounter = 0; _varRowCounters = {};
+  window._cxCache = {};
+  var oldBody = document.getElementById('combosGridBody'); if (oldBody) oldBody.innerHTML = '';
 
   // Recreate each axis as a type card holding just its option labels.
   (obj.axes || []).forEach(function(ax) {
@@ -12286,14 +12345,16 @@ function loadMatrixForEdit(obj) {
     set('.cx-prodl', c.prodL); set('.cx-prodw', c.prodW); set('.cx-prodh', c.prodH);
     set('.cx-prodsize', c.prodSize); set('.cx-prodwt', c.prodWt);
     set('.cx-title', c.title);
+    var stEl = tr.querySelector('.cx-stock');
+    if (stEl && stEl.value !== '') stEl.setAttribute('data-stock-manual', 'saved');
     var onEl = tr.querySelector('.cx-on');
     if (onEl) { onEl.checked = (c.on === undefined) ? true : !!c.on; tr.classList.toggle('cx-off', !onEl.checked); }
     var imgEl = tr.querySelector('.cx-img-input');
     if (imgEl) { imgEl.value = c.imgs || c.img || ''; refreshVarImgCell(tr.querySelector('.cx-imgcell')); }
   });
   syncVariationsField();
-  // Opening an existing listing to edit is exactly when its stock is most likely to have
-  // moved since it was written. Refresh it now rather than let a stale figure be re-saved.
+  // Fill only what is still blank. Stored stock stays as stored (the backend sync keeps it in
+  // step with the Stock app); 📦 re-reads it when the seller asks.
   if (typeof ibiAutoSyncStock === 'function') ibiAutoSyncStock('edit');
 }
 
