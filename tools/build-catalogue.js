@@ -591,7 +591,14 @@ function ssrCard(p, slug) {
   };
   // Sort a COPY — `list` keeps feed/arrangement order so slug assignment above
   // and products.json stay byte-stable run to run.
-  const ssrList = list.slice().sort((a, b) => grpIdx(a) - grpIdx(b));
+  // Same order inside Fashion Jewellery as _grpSub in index.html.
+  const grpSub = p => {
+    if (grpIdx(p) !== GRP_ORDER.indexOf('jewellery')) return 0;
+    const t = String(p.title || '').toLowerCase();
+    if (/hydro/.test(t)) return /beads?\s*chain/.test(t) ? 0 : 1;
+    return /invisible\s*chain/.test(t) ? 2 : 3;
+  };
+  const ssrList = list.slice().sort((a, b) => (grpIdx(a) - grpIdx(b)) || (grpSub(a) - grpSub(b)));
 
   const itemList = {
     '@context': 'https://schema.org', '@type': 'ItemList',

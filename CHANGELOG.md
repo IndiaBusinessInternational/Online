@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.47
+
+v20.47 — 🍃 Leaves heading and jewellery order (Founder 5 Dec 2026). The Fresh Leaves heading is now Leaves; Biriyani leaves show there and also under Grocery & Food (counted once). Fashion Jewellery shows Hydro Crystal bead chains first, then other Hydro Crystal pieces, then Invisible Chains.
+
 ## v20.46
 
 v20.46 — ✓ BIS on aluminium and Fresh Leaves group (Founder 5 Dec 2026). Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again. /p/ pages and Google and Meta feeds are unchanged. Backend unchanged.

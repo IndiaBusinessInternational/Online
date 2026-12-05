@@ -3113,9 +3113,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.46';
+window.IBI_VERSION      = 'v20.47';
 window.IBI_VERSION_DATE = '5 Dec 2026';
-window.IBI_VERSION_NOTE = 'Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again.';
+window.IBI_VERSION_NOTE = 'All leaves are under one Leaves heading, Biriyani leaves also stay under Grocery, and Fashion Jewellery shows Hydro Crystal bead chains first, then Invisible Chains.';
+window.IBI_VERSION_NOTE_PREV65 = 'Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again.';
 window.IBI_VERSION_NOTE_PREV64 = 'Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them.';
 window.IBI_VERSION_NOTE_PREV63 = 'Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review.';
 window.IBI_VERSION_NOTE_PREV62 = 'Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together.';
@@ -13107,7 +13108,7 @@ const IBI_PRODUCT_GROUPS = [
   { id: 'wood',       icon: '🪵', label: 'Wooden Products' },
   { id: 'jewellery',  icon: '💍', label: 'Fashion Jewellery' },
   { id: 'plants',     icon: '🪴', label: 'Live Plants' },
-  { id: 'leaves',     icon: '🍃', label: 'Fresh Leaves' },
+  { id: 'leaves',     icon: '🍃', label: 'Leaves' },
   { id: 'grocery',    icon: '🛒', label: 'Grocery & Food' },
   { id: 'textile',    icon: '👗', label: 'Clothing & Fashion' },
   { id: 'linen',      icon: '🛏️', label: 'Home Furnishing & Linen' },
@@ -13188,6 +13189,14 @@ function ibiProductGroup(p) {
   return id;
 }
 function _grpIdx(p) { const i = _IBI_GRP_POS[ibiProductGroup(p)]; return (i === undefined) ? 999 : i; }
+// Order inside Fashion Jewellery (Founder 5 Dec 2026): Hydro Crystal bead chains first, then the other
+// Hydro Crystal pieces, then Invisible Chains, then the rest. Every other group keeps its own order.
+function _grpSub(p) {
+  if (ibiProductGroup(p) !== 'jewellery') return 0;
+  const t = String(p._familyDisplayName || p.title || '').toLowerCase();
+  if (/hydro/.test(t)) return /beads?\s*chain/.test(t) ? 0 : 1;
+  return /invisible\s*chain/.test(t) ? 2 : 3;
+}
 var IBI_GRP_COLOURS = ['#006994', '#E11D74', '#15803D', '#C98A00', '#7C3AED', '#E4572E'];
 function _grpDef(id) { return IBI_PRODUCT_GROUPS.find(g => g.id === id) || IBI_PRODUCT_GROUPS[IBI_PRODUCT_GROUPS.length - 1]; }
 
@@ -13239,7 +13248,13 @@ function ibiSortProducts(list) {
     // very end of the page — and since headings print on every group CHANGE, that
     // tail would reprint headings the shopper has already scrolled past. Sold-out
     // still sinks, but only to the bottom of its OWN group.
-    out.sort((a, b) => (_grpIdx(a) - _grpIdx(b)) || (buyable(a) - buyable(b)));
+    // Biriyani leaves are listed under Leaves AND under Grocery & Food (Founder 5 Dec 2026). The second
+    // card is a marked copy, added only when a Grocery heading is already on the page, never counted twice.
+    if (out.some(p => ibiProductGroup(p) === 'grocery')) {
+      out.filter(p => ibiProductGroup(p) === 'leaves' && /biri?yani\s+leaves/i.test(String(p._familyDisplayName || p.title || '')))
+         .forEach(p => out.push(Object.assign({}, p, { _grpId: 'grocery', _alsoCopy: true })));
+    }
+    out.sort((a, b) => (_grpIdx(a) - _grpIdx(b)) || (_grpSub(a) - _grpSub(b)) || (buyable(a) - buyable(b)));
   } else {
     out.sort((a, b) => (buyable(a) - buyable(b)) || (opt.cmp ? opt.cmp(a, b) : 0));
   }
@@ -13285,16 +13300,18 @@ function renderAllProducts() {
   }
   const total = allFilteredProducts.length;
   const shown = Math.min((allPageCurrent + 1) * allPageSize, total);
-  document.getElementById('allProductsCount').textContent = `Showing ${shown} of ${total} products`;
+  const real = total - allFilteredProducts.filter(p => p._alsoCopy).length;
+  const realShown = shown - allFilteredProducts.slice(0, shown).filter(p => p._alsoCopy).length;
+  document.getElementById('allProductsCount').textContent = `Showing ${realShown} of ${real} products`;
   const totalEl = document.getElementById('allProductsTotal');
-  if (totalEl) totalEl.textContent = total ? `(${total})` : '';
+  if (totalEl) totalEl.textContent = real ? `(${real})` : '';
   const spinner = document.getElementById('infiniteScrollSpinner');
   if (spinner) spinner.style.display = 'none';
   window._allLoaded = shown >= total;
   const more = document.getElementById('showMoreBtn');
   if (more) {
     more.style.display = window._allLoaded ? 'none' : 'block';
-    more.textContent = 'Show more products (' + (total - shown) + ' more)';
+    more.textContent = 'Show more products (' + (real - realShown) + ' more)';
   }
   // v19.17 — an IntersectionObserver only speaks on a CHANGE. When a redraw
   // leaves the trigger already on screen (the live feed replacing page 1 while
