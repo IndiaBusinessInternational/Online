@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.43
+
+v20.43 — 🗂️ Product groups (Founder 5 Dec 2026). Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together. The pre-rendered grid builder uses the same groups. Backend unchanged.
+
 ## v20.40
 
 v20.40 — 📈 Google Ads purchase tracking (Founder 30 Nov 2026: "Yes, add tag"). Google tag AW-10874268135 on the storefront and on every /p/ page (build-catalogue.js PAGE_TEMPLATE 7, the 30-min snapshot rewrites the pages). Conversion action "Marketplace Purchase" (send_to AW-10874268135/tQKnCI3NwMIdEOfToMEo, Purchase goal, primary, every, value = order total INR, transaction_id = order id) fires in ibiRzpDone right after the Meta Pixel Purchase, i.e. only after Razorpay verification. Enhanced conversions OFF (no customer data). Privacy Policy section 4 names Google Ads. Frontend only; backend stays v20.38.

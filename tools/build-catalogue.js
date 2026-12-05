@@ -555,7 +555,7 @@ function ssrCard(p, slug) {
   // from the Category column of IBI_Complete_Product_Master_HSN_GST.xlsx. Keep
   // the two in step; a drift only costs a reshuffle on load, never correctness.
   const GRP_ORDER = ['coconut','palmyrah','aluminium','steel','clay','ceramic','stone','irontools','wood','jewellery',
-                     'plants','leaves','spices','food','textile','stationery','garden','pooja','agri','other'];
+                     'plants','leaves','grocery','textile','linen','stationery','garden','pooja','agri','other'];
   const GRP_RULES = [
     ['irontools',  /\b(cast\s*iron|aari\s*work|cobbler|sewing\s*awl|stitching\s*tool|sack\s*needle|dog\s*chain|seed\s*remover|cultivator|trowel)\b/],
     ['wood',       /(rat\s*trap[\s\-|,]*wooden|wooden[\s\-|,]*rat\s*trap|wooden\s+(half\s+)?stool|wood\s+stool)/],
@@ -568,17 +568,21 @@ function ssrCard(p, slug) {
     ['stone',      /\b(stone|granite|mortar\s*and\s*pestle|ammikkal)\b/],
     ['jewellery',  /\b(jewellery|jewelry|invisible\s*chain|beads\s*chain|bangle|anklet|necklace|earring)\b/],
     ['plants',     /\b(live\s*plant|stem\s*cuttings|sapling|seedling)\b/],
-    ['spices',     /\b(spices|chilli\s*powder|coriander\s*powder|turmeric\s*powder|pepper\s*powder|masala)\b/],
+    ['grocery',    /\b(spices|chilli\s*powder|coriander\s*powder|turmeric\s*powder|pepper\s*powder|masala)\b/],
     ['agri',       /\b(cow\s*dung|manure|vermicompost|fertiliz|fertilis)\b/],
     ['garden',     /\b(grow\s*bag)\b/],
     ['stationery', /\b(note\s*book|notebook|ruled\s*book|stationery)\b/],
-    ['pooja',      /\b(kolam\s*powder|conch|sambrani\s*powder)\b/],
+    ['pooja',      /\b(kolam\s*powder|conch|sambrani\s*powder|thoranam|om\s*vel|vel\s*idol|maalai)\b/],
     ['irontools',  /\b(rat\s*trap|iron)\b/],
-    ['textile',    /\b(cotton|t-?shirt|tshirt|towel|pillow|scrunchie|apparel|shirt|saree|dhoti|lungi|lunch\s*bag)\b/],
+    ['linen',      /\b(towels?|pillows?|floor\s+(oval\s+)?mat)\b/],
+    ['textile',    /\b(pavadai|paavadai|frock|lehenga|cotton|t-?shirt|tshirt|scrunchie|apparel|shirt|saree|dhoti|lungi|lunch\s*bag)\b/],
     ['leaves',     /\b(leaves|leaf)\b/],
-    ['food',       /\b(jaggery|tamarind|honey|snack|pickle|edible)\b/]
+    ['grocery',    /\b(jaggery|tamarind|honey|snack|pickle|edible)\b/]
   ];
+  const CAT_GRP = { jewellery: 'jewellery', clothing: 'textile', grocery: 'grocery', spices: 'grocery' };
   const grpIdx = p => {
+    const c = CAT_GRP[String(p.category || '').toLowerCase().split('-')[0].trim()];
+    if (c) return GRP_ORDER.indexOf(c);
     const t = ' ' + String(p.title || '').toLowerCase() + ' ';
     for (const [g, re] of GRP_RULES) if (re.test(t)) return GRP_ORDER.indexOf(g);
     return GRP_ORDER.indexOf('other');

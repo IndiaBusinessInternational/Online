@@ -3113,9 +3113,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.42';
-window.IBI_VERSION_DATE = '3 Dec 2026';
-window.IBI_VERSION_NOTE = 'Stock sync checks the colour on clothing, so one colour can no longer take the stock count of another.';
+window.IBI_VERSION      = 'v20.43';
+window.IBI_VERSION_DATE = '5 Dec 2026';
+window.IBI_VERSION_NOTE = 'Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together.';
+window.IBI_VERSION_NOTE_PREV61 = 'Stock sync checks the colour on clothing, so one colour can no longer take the stock count of another.';
 window.IBI_VERSION_NOTE_PREV60 = 'v20.39 — 🌐 IBI SITES IS NOW ON THE SOFTWARE PAGE. Make your business website in minutes from 114 templates, now with 10 for publishers and authors (book catalogue, genre filters, author pages, sample chapters, manuscript submissions, Amazon buy buttons). Pay once: ₹499 in India, $19 worldwide, lifetime.';
 window.IBI_VERSION_NOTE_PREV59 = 'v20.38 — 📦 Clay curry pots and the clay kadhai show their real stock again. Three listings were reading the wrong Stock app row by title (an empty curry pot row, and the aluminium kadhai), so two showed Out of Stock with pots on the shelf. Each now reads its own exact stock row. Backend v20.38.';
 window.IBI_VERSION_NOTE_PREV58 = 'v20.37 — 📦 Thulasi Mani Maalai is back in stock. The stock sync now counts pooja malas (Thulasi, Tulasi, Tulsi) from the Stock app, not the fashion jewellery register, so all 53 options show their real stock. Backend v20.37.';
@@ -13059,6 +13060,9 @@ function _pRating(p) { return ibiHasRating(p) ? (parseFloat(p.rating) || 0) : -1
 // families. If a product ever needs to move group, change it THERE and mirror
 // the rule below — the spreadsheet is the authority, this is the mirror.
 // Order below = the order the groups appear down the page.
+// Founder, 5 Dec 2026: Pattu Pavadai Chattai sit under Clothing & Fashion; all
+// spices and foods are one group, Grocery & Food (so these two, and Home
+// Furnishing & Linen, no longer mirror the spreadsheet).
 // ══════════════════════════════════════════════════════════
 const IBI_PRODUCT_GROUPS = [
   { id: 'coconut',    icon: '🥥', label: 'Coconut & Coir Products' },
@@ -13073,9 +13077,9 @@ const IBI_PRODUCT_GROUPS = [
   { id: 'jewellery',  icon: '💍', label: 'Fashion Jewellery' },
   { id: 'plants',     icon: '🪴', label: 'Live Plants' },
   { id: 'leaves',     icon: '🍃', label: 'Fresh Leaves' },
-  { id: 'spices',     icon: '🌶️', label: 'Spices' },
-  { id: 'food',       icon: '🍯', label: 'Food Products' },
-  { id: 'textile',    icon: '👕', label: 'Textile & Apparel' },
+  { id: 'grocery',    icon: '🛒', label: 'Grocery & Food' },
+  { id: 'textile',    icon: '👗', label: 'Clothing & Fashion' },
+  { id: 'linen',      icon: '🛏️', label: 'Home Furnishing & Linen' },
   { id: 'stationery', icon: '📒', label: 'Stationery' },
   { id: 'garden',     icon: '🌱', label: 'Garden Products' },
   { id: 'pooja',      icon: '🪔', label: 'Pooja & Festive Products' },
@@ -13110,15 +13114,16 @@ const IBI_GROUP_RULES = [
   ['jewellery',  /\b(jewellery|jewelry|choker|invisible\s*chain|beads\s*chain|bangle|anklet|necklace|earring)\b/],
   ['stone',      /\b(stone|granite|mortar\s*and\s*pestle|ammikkal)\b/],
   ['plants',     /\b(live\s*plant|stem\s*cuttings|sapling|seedling)\b/],
-  ['spices',     /\b(spices|chilli\s*powder|coriander\s*powder|turmeric\s*powder|pepper\s*powder|masala)\b/],
+  ['grocery',    /\b(spices|chilli\s*powder|coriander\s*powder|turmeric\s*powder|pepper\s*powder|masala)\b/],
   ['agri',       /\b(cow\s*dung|manure|vermicompost|fertiliz|fertilis)\b/],
   ['garden',     /\b(grow\s*bag)\b/],
   ['stationery', /\b(note\s*book|notebook|ruled\s*book|stationery)\b/],
-  ['pooja',      /\b(kolam\s*powder|conch|sambrani\s*powder)\b/],   // NOT thoranam — the master files mango-leaf thoranam under Fresh Leaves
+  ['pooja',      /\b(kolam\s*powder|conch|sambrani\s*powder|thoranam|om\s*vel|vel\s*idol|maalai)\b/],   // before 'leaves': a mango-leaf thoranam is a festive item
   ['irontools',  /\b(rat\s*trap|iron)\b/],                          // generic, after the wooden rat trap
-  ['textile',    /\b(cotton|t-?shirt|tshirt|towel|pillow|scrunchie|apparel|shirt|saree|dhoti|lungi|lunch\s*bag)\b/],
+  ['linen',      /\b(towels?|pillows?|floor\s+(oval\s+)?mat)\b/],
+  ['textile',    /\b(pavadai|paavadai|frock|lehenga|cotton|t-?shirt|tshirt|scrunchie|apparel|shirt|saree|dhoti|lungi|lunch\s*bag)\b/],
   ['leaves',     /\b(leaves|leaf)\b/],                              // last: "palm leaf" is already claimed above
-  ['food',       /\b(jaggery|tamarind|honey|snack|pickle|edible)\b/]
+  ['grocery',    /\b(jaggery|tamarind|honey|snack|pickle|edible)\b/]
 ];
 
 const _IBI_GRP_POS = {};
@@ -13132,7 +13137,7 @@ IBI_PRODUCT_GROUPS.forEach((g, i) => _IBI_GRP_POS[g.id] = i);
 // Only families that ARE a department are listed; a coir doormat is filed under
 // Home & Cleaning and must still group with Coconut & Coir, so everything else
 // goes on being read from the title.
-const IBI_CATEGORY_GROUP = { jewellery: 'jewellery' };
+const IBI_CATEGORY_GROUP = { jewellery: 'jewellery', clothing: 'textile', grocery: 'grocery', spices: 'grocery' };
 
 function ibiProductGroup(p) {
   if (!p) return 'other';
