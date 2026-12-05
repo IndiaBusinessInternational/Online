@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.46
+
+v20.46 — ✓ BIS on aluminium and Fresh Leaves group (Founder 5 Dec 2026). Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again. /p/ pages and Google and Meta feeds are unchanged. Backend unchanged.
+
 ## v20.45
 
 v20.45 — 🪴 Plants department (Founder 5 Dec 2026: "Live Plants - use separate category"). Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them. Backend unchanged.

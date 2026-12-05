@@ -3113,9 +3113,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.45';
+window.IBI_VERSION      = 'v20.46';
 window.IBI_VERSION_DATE = '5 Dec 2026';
-window.IBI_VERSION_NOTE = 'Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them.';
+window.IBI_VERSION_NOTE = 'Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again.';
+window.IBI_VERSION_NOTE_PREV64 = 'Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them.';
 window.IBI_VERSION_NOTE_PREV63 = 'Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review.';
 window.IBI_VERSION_NOTE_PREV62 = 'Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together.';
 window.IBI_VERSION_NOTE_PREV61 = 'Stock sync checks the colour on clothing, so one colour can no longer take the stock count of another.';
@@ -8634,6 +8635,7 @@ function openProductPage(idOrProd, _isVarSwitch) {
            (uppercasing turned "iINTELLIGENCEi" into "IINTELLIGENCEI"). -->
       <div style="font-size:12px;color:#0098c9;font-weight:700;letter-spacing:1px;margin-bottom:6px;">${p.brand || 'India Business International'}</div>
       <h1 id="ppTitle" style="font-size:clamp(16px,2.5vw,22px);font-weight:800;color:#131921;line-height:1.4;margin-bottom:10px;">${ibiTitleNoBrand(p.title, p.brand)}</h1>
+      ${ibiBisNote(p.title)}
 
       <!-- Rating row — renders only for a genuine rating (see ibiHasRating) -->
       ${!ibiHasRating(p) ? '' : `
@@ -12731,6 +12733,11 @@ function renderCategories() {
 function ibiCleanText(s) {
   s = String(s == null ? '' : s);
   s = s.replace(/\bMars Polo\b/gi, 'Polo');
+  // v20.46 (Founder 5 Dec 2026): aluminium text keeps its BIS words in the STORE; the licence
+  // number is now shown (ibiBisNote). tools/ibi-clean.js (/p/ pages and feeds) is unchanged.
+  if (/\balumini?um\b/i.test(s) && !/\bstainless\b|\bnon[\s-]*BIS\b/i.test(s)) {
+    return s.replace(/\s+,/g, ',').replace(/ {2,}/g, ' ').trim();
+  }
   // BIS: titles and short labels
   s = s.replace(/\bProudly BIS certified, this\b/gi, 'This')
        .replace(/\bBIS certified construction\b/gi, 'Durable construction')
@@ -12777,6 +12784,19 @@ function ibiCutAtWord(t, n) {
   if (t.length <= n) return t;
   const c = t.slice(0, n), i = c.lastIndexOf(' ');
   return (i > n * 0.5 ? c.slice(0, i) : c).replace(/[\s,;:–—-]+$/, '');
+}
+// BIS marks only aluminium made by C P M Metals (licence holder, IS 1660). Rice Pot 11 is
+// CPM too although its title does not say so. Never true for stainless steel or Non-BIS.
+function ibiIsBis(title) {
+  var t = String(title || '');
+  if (!/\balumini?um\b/i.test(t) || /\bstainless\b|\bnon[\s-]*BIS\b/i.test(t)) return false;
+  return /\bBIS\b/.test(t) || /Rice Pot with Lid, 11 No Size/i.test(t);
+}
+function ibiBisTag(title) {
+  return ibiIsBis(title) ? '<div class="ibi-bis" style="font-size:12px;color:#006994;font-weight:700;margin:2px 0 4px;">✓ BIS Certified premium quality</div>' : '';
+}
+function ibiBisNote(title) {
+  return ibiIsBis(title) ? '<div style="font-size:14px;color:#0A0D12;background:#E8F4F8;border-left:4px solid #006994;border-radius:8px;padding:10px 12px;margin-bottom:12px;"><b>✓ BIS Certified premium quality aluminium</b><br>IS 1660 · Licence CM/L-6500082107 · Manufactured by C P M Metals, Coimbatore</div>' : '';
 }
 function ibiTitleNoBrand(title, brand) {
   var t = ibiCleanTitle(String(title == null ? '' : title).trim());
@@ -12953,6 +12973,7 @@ function productCard(p) {
       <div class="product-info">
         <div class="product-brand">${p.brand}</div>
         <div class="product-title">${ibiTitleNoBrand(p.title, p.brand)}</div>
+        ${ibiBisTag(p.title)}
         ${ibiHasRating(p) ? `<div class="stars-row">
           <span class="stars">${getStars(p.rating)}</span>
           <span class="rating-count">${(parseInt(p.reviews,10)).toLocaleString('en-IN')}</span>
@@ -12996,6 +13017,7 @@ function familyCard(p) {
       <div class="product-info">
         <div class="product-brand">${p.brand}</div>
         <div class="product-title">${ibiTitleNoBrand(title, p.brand)}</div>
+        ${ibiBisTag(title)}
         ${ibiHasRating(p) ? `<div class="stars-row"><span class="stars">${getStars(p.rating)}</span><span class="rating-count">${(parseInt(p.reviews,10)).toLocaleString('en-IN')}</span></div>` : ''}
         <div class="price-row">
           <span style="font-size:11px;color:#555;font-weight:600;margin-right:3px;">from</span>
@@ -13152,7 +13174,9 @@ function ibiProductGroup(p) {
   if (!p) return 'other';
   if (p._grpId) return p._grpId;
   const catRoot = String(p.category || '').toLowerCase().split('-')[0].trim();
-  let id = IBI_CATEGORY_GROUP[catRoot] || '';
+  // Fresh leaves keep their own heading even though they are filed under Grocery.
+  const _lt = String(p._familyDisplayName || p.title || '');
+  let id = (/\bleaves\b/i.test(_lt) && !/powder|masala|podi|seeds?|thoranam|plates?/i.test(_lt)) ? 'leaves' : (IBI_CATEGORY_GROUP[catRoot] || '');
   if (!id) {
     const t = ' ' + String((p._familyDisplayName || p.title || '')).toLowerCase() + ' ';
     id = 'other';
@@ -13241,7 +13265,8 @@ function _ibiPageCards(page, start) {
                 '<span style="font-size:17px;">' + d.icon + '</span>' +
                 '<span style="font-size:16px;font-weight:800;color:#131921;letter-spacing:.2px;">' + d.label + '</span>' +
                 '<span style="font-size:12px;color:#888;font-weight:600;">' + (counts[g] || 0) + ' item' + ((counts[g] || 0) === 1 ? '' : 's') + '</span>' +
-              '</div>';
+              (g === 'aluminium' ? '<span style="font-size:12px;color:#006994;font-weight:700;">✓ marks BIS Certified premium quality</span>' : '') +
+        '</div>';
       prev = g;
     }
     html += productCard(p);
@@ -14116,6 +14141,7 @@ function openProduct(id) {
     <div class="modal-price-section">
       <div class="modal-final-price"><span class="sym">₹</span>${formatPrice(p.price)}</div>
     </div>
+    ${ibiBisNote(p.title)}
     <div class="modal-bullets">
       <div class="modal-bullets-title">About this item</div>
       ${p.bullets.map(b => `<div class="bullet-item">${ppBulletHtml(b)}</div>`).join('')}
