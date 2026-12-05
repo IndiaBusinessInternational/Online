@@ -3113,9 +3113,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.44';
+window.IBI_VERSION      = 'v20.45';
 window.IBI_VERSION_DATE = '5 Dec 2026';
-window.IBI_VERSION_NOTE = 'Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review.';
+window.IBI_VERSION_NOTE = 'Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them.';
+window.IBI_VERSION_NOTE_PREV63 = 'Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review.';
 window.IBI_VERSION_NOTE_PREV62 = 'Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together.';
 window.IBI_VERSION_NOTE_PREV61 = 'Stock sync checks the colour on clothing, so one colour can no longer take the stock count of another.';
 window.IBI_VERSION_NOTE_PREV60 = 'v20.39 — 🌐 IBI SITES IS NOW ON THE SOFTWARE PAGE. Make your business website in minutes from 114 templates, now with 10 for publishers and authors (book catalogue, genre filters, author pages, sample chapters, manuscript submissions, Amazon buy buttons). Pay once: ₹499 in India, $19 worldwide, lifetime.';
@@ -3375,6 +3376,13 @@ const IBI_CATEGORIES = [
     { id:'beverages', icon:'☕', name:'Tea, Coffee & Beverages' },
     { id:'organic',   icon:'🥬', name:'Organic & Natural' },
   ]},
+  // Founder 5 Dec 2026: live plants have their own department, filed the way
+  // Amazon.in files them (Plants, Seeds & Bulbs > Outdoor Plants).
+  { id:'plants', icon:'🪴', name:'Plants, Seeds & Bulbs', color:'#E8F5E9', subs:[
+    { id:'outdoor', icon:'🌳', name:'Outdoor Live Plants' },
+    { id:'indoor',  icon:'🪴', name:'Indoor Live Plants' },
+    { id:'seeds',   icon:'🌱', name:'Seeds & Bulbs' },
+  ]},
   { id:'beauty', icon:'💄', name:'Beauty & Health', color:'#FFF3E0', subs:[
     { id:'skin',      icon:'🧴', name:'Skin Care' },
     { id:'hair',      icon:'💇', name:'Hair Care' },
@@ -3506,7 +3514,7 @@ else buildCategorySelect();
 /** Filter chips above All Products — one per department that actually has stock,
  *  so the row never fills with empty shelves. */
 // v20.9: one colour per department — tiles, chip dots, card stripes and brand tags all read it.
-var IBI_CAT_COLOURS = { clothing:'#E11D74', home:'#006994', grocery:'#15803D', jewellery:'#C98A00', pets:'#7C3AED', books:'#E4572E',
+var IBI_CAT_COLOURS = { plants:'#65A30D', clothing:'#E11D74', home:'#006994', grocery:'#15803D', jewellery:'#C98A00', pets:'#7C3AED', books:'#E4572E',
   electronics:'#4F46E5', beauty:'#DB2777', baby:'#EC4899', toys:'#EF4444', sports:'#EA580C', auto:'#475569', office:'#0D9488',
   industrial:'#78716C', musical:'#9333EA', handmade:'#B45309' };
 function ibiCatColour(cat) {
@@ -13138,7 +13146,7 @@ IBI_PRODUCT_GROUPS.forEach((g, i) => _IBI_GRP_POS[g.id] = i);
 // Only families that ARE a department are listed; a coir doormat is filed under
 // Home & Cleaning and must still group with Coconut & Coir, so everything else
 // goes on being read from the title.
-const IBI_CATEGORY_GROUP = { jewellery: 'jewellery', clothing: 'textile', grocery: 'grocery', spices: 'grocery' };
+const IBI_CATEGORY_GROUP = { plants: 'plants', jewellery: 'jewellery', clothing: 'textile', grocery: 'grocery', spices: 'grocery' };
 
 function ibiProductGroup(p) {
   if (!p) return 'other';

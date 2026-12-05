@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.45
+
+v20.45 — 🪴 Plants department (Founder 5 Dec 2026: "Live Plants - use separate category"). Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them. Backend unchanged.
+
 ## v20.44
 
 v20.44 — ✅ Bulk Upload status (Founder 5 Dec 2026: "Why showing IBI Pending Review ?"). Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review. Backend unchanged.

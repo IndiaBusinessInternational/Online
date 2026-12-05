@@ -579,7 +579,7 @@ function ssrCard(p, slug) {
     ['leaves',     /\b(leaves|leaf)\b/],
     ['grocery',    /\b(jaggery|tamarind|honey|snack|pickle|edible)\b/]
   ];
-  const CAT_GRP = { jewellery: 'jewellery', clothing: 'textile', grocery: 'grocery', spices: 'grocery' };
+  const CAT_GRP = { plants: 'plants', jewellery: 'jewellery', clothing: 'textile', grocery: 'grocery', spices: 'grocery' };
   const grpIdx = p => {
     const c = CAT_GRP[String(p.category || '').toLowerCase().split('-')[0].trim()];
     if (c) return GRP_ORDER.indexOf(c);
