@@ -3113,9 +3113,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.43';
+window.IBI_VERSION      = 'v20.44';
 window.IBI_VERSION_DATE = '5 Dec 2026';
-window.IBI_VERSION_NOTE = 'Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together.';
+window.IBI_VERSION_NOTE = 'Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review.';
+window.IBI_VERSION_NOTE_PREV62 = 'Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together.';
 window.IBI_VERSION_NOTE_PREV61 = 'Stock sync checks the colour on clothing, so one colour can no longer take the stock count of another.';
 window.IBI_VERSION_NOTE_PREV60 = 'v20.39 — 🌐 IBI SITES IS NOW ON THE SOFTWARE PAGE. Make your business website in minutes from 114 templates, now with 10 for publishers and authors (book catalogue, genre filters, author pages, sample chapters, manuscript submissions, Amazon buy buttons). Pay once: ₹499 in India, $19 worldwide, lifetime.';
 window.IBI_VERSION_NOTE_PREV59 = 'v20.38 — 📦 Clay curry pots and the clay kadhai show their real stock again. Three listings were reading the wrong Stock app row by title (an empty curry pot row, and the aluminium kadhai), so two showed Out of Stock with pots on the shelf. Each now reads its own exact stock row. Backend v20.38.';
@@ -18638,6 +18639,30 @@ function saveSellerProfile() {
     });
   };
 
+  // ── Say what really happened to an uploaded row (5 Dec 2026) ──
+  // An auto-approved seller's listing is live at once; the badge used to say
+  // "pending IBI review" for every row whatever the backend had answered.
+  function okText(L) {
+    if (L.live === 'Approved') return '✅ Live on the site';
+    if (L.live === 'Pending')  return '✅ Submitted — pending IBI review';
+    if (L.live === 'Paused')   return '⏸️ Uploaded — paused';
+    if (L.live === 'Rejected') return '❌ Rejected — see My Products';
+    return '✅ Uploaded';
+  }
+  // Rows saved before this release carry no status: ask once and fill it in.
+  var liveAsked = false;
+  function liveCheck() {
+    if (liveAsked || B.busy || !B.listings.some(function (L) { return L.status === 'ok' && !L.live && L.productId; })) return;
+    var s = JSON.parse(sessionStorage.getItem('ibi_seller') || 'null'); if (!s) return;
+    liveAsked = true;
+    ibi_fetch_retry({ action: 'getSellerProducts', sellerId: s.sellerId, pin: s.pin }, function (res) {
+      if (!res || !res.success || !res.products) return;
+      var by = {}; res.products.forEach(function (p) { by[p.productId] = p.status; });
+      B.listings.forEach(function (L, i) { if (L.status === 'ok' && by[L.productId]) { L.live = by[L.productId]; refreshRow(i); } });
+      saveDraft();
+    }, 25000, 2);
+  }
+
   // ── Draft survives a refresh (per seller, this browser) ──
   function draftKey() { var s = JSON.parse(sessionStorage.getItem('ibi_seller') || 'null'); return 'ibi_bulk_' + (s ? s.sellerId : 'anon'); }
   function saveDraft() { try { localStorage.setItem(draftKey(), JSON.stringify({ listings: B.listings, files: B.files })); } catch (e) {} }
@@ -18714,12 +18739,13 @@ function saveSellerProfile() {
       '<th style="padding:8px 10px;">Photos</th><th style="padding:8px 10px;">Status</th><th></th></tr></thead><tbody>';
     B.listings.forEach(function (L, i) { h += rowHtml(L, i); });
     host.innerHTML = h + '</tbody></table></div>';
+    liveCheck();
   }
   function rowHtml(L, i) {
     var mrp = listingMrp(L), tp = listingTp(L), fl = floorPrice(L);
     var probs = problems(L);
     var badge;
-    if (L.status === 'ok')        badge = '<span style="color:#15803d;font-weight:700;">✅ Submitted — pending IBI review</span>';
+    if (L.status === 'ok')        badge = '<span style="color:#15803d;font-weight:700;">' + okText(L) + '</span>';
     else if (L.status === 'dup') badge = '<span style="color:#b45309;font-weight:700;">⚠️ Already listed — edit it in My Products</span>';
     else if (L.status === 'err') badge = '<span style="color:#b91c1c;font-weight:700;">❌ ' + esc(L.msg || 'failed') + '</span>';
     else if (L.status === 'busy') badge = '<span style="color:#0369a1;font-weight:700;">⏳ Uploading…</span>';
@@ -18835,7 +18861,7 @@ function saveSellerProfile() {
       ibi_fetch_post(params, function (res) {
         if (!res) { L.status = 'err'; L.msg = 'no reply from server — press Upload again to retry'; err++; }
         else if (res.duplicate) { L.status = 'dup'; L.productId = res.productId || ''; dup++; }
-        else if (res.success) { L.status = 'ok'; L.productId = res.productId || ''; ok++; }
+        else if (res.success) { L.status = 'ok'; L.productId = res.productId || ''; L.live = res.status || ''; ok++; }
         else { L.status = 'err'; L.msg = (res.message || 'rejected').slice(0, 80); err++; }
         next(i);
       }, 60000);
@@ -18850,7 +18876,8 @@ function saveSellerProfile() {
       if (btn) { btn.disabled = false; btn.textContent = '⬆️ Upload to IBI'; }
       if (txt) txt.textContent = 'Done — ' + ok + ' submitted' + (dup ? ', ' + dup + ' already listed' : '') + (err ? ', ' + err + ' failed (press Upload again to retry them)' : '') + '.';
       render();
-      showToast(ok ? ('✅ ' + ok + ' listing' + (ok === 1 ? '' : 's') + ' submitted for IBI review. They appear under My Products, where you can edit prices, stock and photos.') : '⚠️ Nothing was submitted — see the Status column.', ok ? 'success' : '');
+      var waiting = B.listings.some(function (L) { return L.status === 'ok' && L.live !== 'Approved'; });
+      showToast(ok ? ('✅ ' + ok + ' listing' + (ok === 1 ? '' : 's') + (waiting ? ' submitted for IBI review.' : ' now live on the site.') + ' They appear under My Products, where you can edit prices, stock and photos.') : '⚠️ Nothing was submitted — see the Status column.', ok ? 'success' : '');
       if (ok && typeof loadSellerProducts === 'function') loadSellerProducts();
     }
     step();
@@ -19360,7 +19387,7 @@ function saveSellerProfile() {
     _catLoadLib(function () {
       var rows = [['#', 'Product Title', 'Result', 'Product ID', 'Reason / note', 'Colours', 'Sizes', 'Variations', 'Selling price', 'MRP', 'Photos', 'Source file']];
       B.listings.forEach(function (L, i) {
-        var result = L.status === 'ok' ? 'Submitted for review' : L.status === 'dup' ? 'Already listed — not created' : L.status === 'err' ? 'Failed' : 'Not submitted';
+        var result = L.status === 'ok' ? (L.live === 'Approved' ? 'Live on the site' : 'Submitted for review') : L.status === 'dup' ? 'Already listed — not created' : L.status === 'err' ? 'Failed' : 'Not submitted';
         var reason = L.status === 'err' ? (L.msg || '') : L.status ? '' : (function () { var p = []; if (!(parseFloat(L.sell) > 0)) p.push('needs a selling price'); if (!L.imgs.length) p.push('no photo link'); if (!L.category) p.push('no category'); if (!L.hsn) p.push('no HSN'); return p.join('; '); })();
         var mrp = 0; L.combos.forEach(function (c) { if (c.mrp > mrp) mrp = c.mrp; });
         rows.push([i + 1, L.title, result, L.productId || '', reason, L.colours.join(', '), L.sizes.join(', '), L.combos.length, L.sell || '', mrp || '', L.imgs.length, L.src]);

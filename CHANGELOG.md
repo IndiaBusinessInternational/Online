@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.44
+
+v20.44 — ✅ Bulk Upload status (Founder 5 Dec 2026: "Why showing IBI Pending Review ?"). Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review. Backend unchanged.
+
 ## v20.43
 
 v20.43 — 🗂️ Product groups (Founder 5 Dec 2026). Product groups tidied: Pattu Pavadai Chattai are under Clothing & Fashion, all spices and foods are together under Grocery & Food, towels, pillow covers and floor mats are under Home Furnishing & Linen, and pooja items are together. The pre-rendered grid builder uses the same groups. Backend unchanged.
