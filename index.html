@@ -3195,9 +3195,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.48';
+window.IBI_VERSION      = 'v20.49';
 window.IBI_VERSION_DATE = '12 Dec 2026';
-window.IBI_VERSION_NOTE = 'Seller Central has a new Bulk Text tab: download your text sheet, add search words or edit the description and bullets of many listings, upload it, check the preview and apply. Only the text changes, and the shop search now finds a product by its search words too.';
+window.IBI_VERSION_NOTE = 'The Bulk Text preview shows the length of the search keywords before and after, in characters.';
+window.IBI_VERSION_NOTE_PREV67 = 'Seller Central has a new Bulk Text tab: download your text sheet, add search words or edit the description and bullets of many listings, upload it, check the preview and apply. Only the text changes, and the shop search now finds a product by its search words too.';
 window.IBI_VERSION_NOTE_PREV66 = 'All leaves are under one Leaves heading, Biriyani leaves also stay under Grocery, and Fashion Jewellery shows Hydro Crystal bead chains first, then Invisible Chains.';
 window.IBI_VERSION_NOTE_PREV65 = 'Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again.';
 window.IBI_VERSION_NOTE_PREV64 = 'Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them.';
@@ -5062,7 +5063,7 @@ function _btBuild(want, prods, fname) {
     seen[w.pid] = w.row;
     L.title = p.title;
     var curTags = _btText(p.tags), tags = curTags;
-    L.tagsNow = _btSplit(curTags).length;
+    L.tagsNow = curTags.length;   // characters: older keyword lists are space-separated words, so a phrase count says 1
     var it = { productId: w.pid };
     if (w.tags && w.tags !== curTags && _btSplit(w.tags).join(', ') !== _btSplit(curTags).join(', ')) {
       tags = _btSplit(w.tags).join(', ');
@@ -5075,7 +5076,7 @@ function _btBuild(want, prods, fname) {
       if (m.added.length) it.addTags = m.added.join(', ');
       tags = m.text;
     }
-    L.tagsAfter = _btSplit(tags).length;
+    L.tagsAfter = tags.length;
     if (w.desc && w.desc !== _btText(p.description)) { it.description = w.desc; L.descChg = true; }
     if (w.bul && w.bul !== _btText(p.bullets)) { it.bullets = w.bul; L.bulChg = true; }
     if (!it.tags && !it.addTags && !it.description && !it.bullets) { L.same = true; return; }
@@ -5102,7 +5103,7 @@ function _btRender(results) {
     + (nSame ? ', ' + nSame + ' already up to date' : '') + (nErr ? ', <span style="color:#dc2626;font-weight:700;">' + nErr + ' not applied (see red rows)</span>' : '') + '.</div>';
   h += '<div style="overflow:auto;max-height:60vh;border:1px solid #e5e7eb;border-radius:8px;-webkit-overflow-scrolling:touch;"><table style="border-collapse:collapse;width:100%;font-size:12.5px;">'
     + '<thead><tr style="position:sticky;top:0;background:#131921;color:#fff;">'
-    + ['Row', 'Listing', 'Keywords now', 'Keywords after', 'Added', 'Description', 'Bullets', 'Check', results ? 'Result' : ''].map(function (t) { return '<th style="padding:7px 8px;text-align:left;white-space:nowrap;">' + t + '</th>'; }).join('')
+    + ['Row', 'Listing', 'Keyword characters now', 'After', 'Added', 'Description', 'Bullets', 'Check', results ? 'Result' : ''].map(function (t) { return '<th style="padding:7px 8px;text-align:left;white-space:nowrap;">' + t + '</th>'; }).join('')
     + '</tr></thead><tbody>';
   P.lines.forEach(function (L) {
     var bg = L.err ? '#fef2f2' : (L.same ? '#f8fafc' : '#fff');
