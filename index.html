@@ -3195,9 +3195,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.47';
-window.IBI_VERSION_DATE = '5 Dec 2026';
-window.IBI_VERSION_NOTE = 'All leaves are under one Leaves heading, Biriyani leaves also stay under Grocery, and Fashion Jewellery shows Hydro Crystal bead chains first, then Invisible Chains.';
+window.IBI_VERSION      = 'v20.48';
+window.IBI_VERSION_DATE = '12 Dec 2026';
+window.IBI_VERSION_NOTE = 'Seller Central has a new Bulk Text tab: download your text sheet, add search words or edit the description and bullets of many listings, upload it, check the preview and apply. Only the text changes, and the shop search now finds a product by its search words too.';
+window.IBI_VERSION_NOTE_PREV66 = 'All leaves are under one Leaves heading, Biriyani leaves also stay under Grocery, and Fashion Jewellery shows Hydro Crystal bead chains first, then Invisible Chains.';
 window.IBI_VERSION_NOTE_PREV65 = 'Aluminium made by C P M Metals shows BIS Certified premium quality with its licence number, and fresh leaves have their own Fresh Leaves group again.';
 window.IBI_VERSION_NOTE_PREV64 = 'Live plants now have their own department, Plants, Seeds and Bulbs, filed the way Amazon.in files them.';
 window.IBI_VERSION_NOTE_PREV63 = 'Bulk Upload shows the real result of each row: an approved listing says Live on the site, not pending review.';
@@ -4676,7 +4677,7 @@ function switchDashTab(tab) {
     if (_ps && !_ps._fromKeep) { window._ibiProfileStale = false; renderSellerDashboard(_ps); }
     else ibiSellerRenew(true);
   }
-  ['products','add','orders','earnings','profile','catalog','bulk','price','reviews','videos'].forEach(t => {
+  ['products','add','orders','earnings','profile','catalog','bulk','price','text','reviews','videos'].forEach(t => {
     const el  = document.getElementById('dashTab_' + t);
     const btn = document.getElementById('tab_' + t);
     if (el)  el.style.display  = (t === tab) ? 'block' : 'none';
@@ -4693,6 +4694,7 @@ function switchDashTab(tab) {
   if (tab === 'products') loadSellerProducts();
   if (tab === 'bulk' && typeof ibiBulkOpen === 'function') ibiBulkOpen();   // v14.0 bulk catalogue upload
   if (tab === 'price' && typeof ibiPriceOpen === 'function') ibiPriceOpen();   // v20.21 bulk price update
+  if (tab === 'text' && typeof ibiTextOpen === 'function') ibiTextOpen();   // v20.48 bulk text update
   if (tab === 'reviews' && typeof ibiLoadSellerReviews === 'function') ibiLoadSellerReviews();   // v17.0
   if (tab === 'videos' && typeof ibiLoadSellerVideos === 'function') ibiLoadSellerVideos();   // v19.0 Watch & Shop
   if (typeof ibiRenderOnboarding === 'function') setTimeout(ibiRenderOnboarding, 50);   // v16.0 complete-your-setup + account health
@@ -4943,6 +4945,221 @@ function ibiPriceApply() {
     btn.textContent = '⏳ Saving group ' + (g + 1) + ' of ' + groups.length + '…';
     var grp = groups[g];
     ibi_fetch_post({ action: 'bulkUpdatePrices', sellerId: s.sellerId, pin: s.pin, items: grp }, function (res) {
+      if (res && res.success && Array.isArray(res.results)) all = all.concat(res.results);
+      else grp.forEach(function (it) { all.push({ productId: it.productId, ok: false, message: (res && (res.message || res.error)) || 'No reply from the server, check this listing' }); });
+      g++; next();
+    }, 120000);
+  };
+  next();
+}
+
+/* ══════════════════════════════════════════════════════════
+   v20.48 BULK TEXT UPDATE (Seller Central → 📝 Bulk Text tab).
+   Founder 12 Dec 2026: "not by one by one. Bulk Route possible. if not possible, add that feature".
+   1. Download my text sheet: every listing with its live search keywords, description and bullets.
+   2. Edit those cells, or fill Tags to add (added to the keywords already there, never repeated).
+   3. Upload it (.xlsx / .xls / .csv): a preview shows what changes on each listing.
+   4. Apply: only keywords, description and bullets change (backend bulkUpdateText), in groups
+      of 20 listings, each backed up first. Title, price, stock, photos and options never change.
+   ══════════════════════════════════════════════════════════ */
+window._btPlan = null;
+var BT_TAGS_MAX = 500;
+function _btMsg(html) { var el = document.getElementById('bt_meta'); if (el) el.innerHTML = html; }
+function _btNorm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\u0B80-\u0BFF]+/g, ' ').trim(); }
+function _btSplit(v) { return String(v || '').split(/\s*[,;|\n]\s*/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean); }
+function _btText(v) { return String(v == null ? '' : v).replace(/\r\n?/g, '\n').trim(); }
+/* Same rule as the backend _btMergeTags_: skip a keyword already in the list (any case or spacing). */
+function _btMerge(cur, add) {
+  var text = String(cur || '').trim(), hay = ' ' + _btNorm(text) + ' ', r = { text: text, added: [], skipped: [], cut: [] };
+  _btSplit(add).forEach(function (k) {
+    var n = _btNorm(k);
+    if (!n) return;
+    if (hay.indexOf(' ' + n + ' ') >= 0) { r.skipped.push(k); return; }
+    var next = r.text ? r.text + ', ' + k : k;
+    if (next.length > BT_TAGS_MAX) { r.cut.push(k); return; }
+    r.text = next; hay += n + ' '; r.added.push(k);
+  });
+  return r;
+}
+
+function ibiTextOpen() {
+  if (!window._btPlan) _btMsg('Step 1: download your text sheet. Step 2: edit keywords, description or bullets, or fill Tags to add. Step 3: upload it here and check the preview. Step 4: Apply.');
+}
+
+function ibiTextDownload() {
+  _bpFetch(function (prods) {
+    _catLoadLib(function () {
+      var rows = [['Product ID', 'Title (not changed)', 'Status', 'Search keywords', 'Tags to add', 'Description', 'Bullets']];
+      prods.forEach(function (p) { rows.push([p.productId, p.title, p.status, p.tags || '', '', p.description || '', p.bullets || '']); });
+      var ws = XLSX.utils.aoa_to_sheet(rows);
+      ws['!cols'] = [{ wch: 30 }, { wch: 50 }, { wch: 10 }, { wch: 50 }, { wch: 40 }, { wch: 60 }, { wch: 60 }];
+      ws['!autofilter'] = { ref: 'A1:G' + rows.length };
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Text');
+      var help = XLSX.utils.aoa_to_sheet([
+        ['IBI Marketplace: Bulk Text Update'], [''],
+        ['Tags to add: type search words buyers use, separated by commas. They are ADDED to the Search keywords already there; a word already there is not repeated.'],
+        ['Search keywords, Description, Bullets: edit the cell to replace it. A cell you do not touch stays as it is. A blank cell never clears the listing.'],
+        ['Search keywords can be up to ' + BT_TAGS_MAX + ' characters per listing.'],
+        ['Title, price, MRP, stock, photos, sizes, colours and status are NOT changed by this sheet. Do not change Product ID.'],
+        ['Upload the file in Seller Central, Bulk Text tab, check the preview, then press Apply.']
+      ]);
+      XLSX.utils.book_append_sheet(wb, help, 'How to use');
+      XLSX.writeFile(wb, 'IBI Text Sheet ' + new Date().toLocaleDateString('en-IN').replace(/\//g, '-') + '.xlsx');
+      _btMsg('✅ Text sheet downloaded: ' + prods.length + ' listings. Edit it, then upload it here.');
+    });
+  });
+}
+
+function ibiTextFile(inp) {
+  var file = inp.files && inp.files[0];
+  inp.value = '';
+  if (!file) return;
+  _catLoadLib(function () {
+    var fr = new FileReader();
+    fr.onload = function (ev) {
+      var aoa;
+      try {
+        var wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+        var name = wb.SheetNames.indexOf('Text') >= 0 ? 'Text' : wb.SheetNames[0];
+        aoa = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, defval: '' });
+      } catch (e) { _btMsg('<span style="color:#dc2626;">Could not read this file. Please upload the text sheet from step 1.</span>'); return; }
+      var h = -1, col = {};
+      var find = function (low, names) { for (var j = 0; j < names.length; j++) { var x = low.indexOf(names[j]); if (x >= 0) return x; } return -1; };
+      for (var i = 0; i < Math.min(aoa.length, 10); i++) {
+        var low = aoa[i].map(function (x) { return String(x).replace(/^﻿/, '').trim().toLowerCase(); });
+        if (low.indexOf('product id') < 0) continue;
+        col = { pid: low.indexOf('product id'), add: find(low, ['tags to add', 'keywords to add', 'add tags']),
+          tags: find(low, ['search keywords', 'tags', 'keywords']), desc: find(low, ['description']), bul: find(low, ['bullets', 'bullet points']) };
+        if (col.add >= 0 || col.tags >= 0 || col.desc >= 0 || col.bul >= 0) { h = i; break; }
+      }
+      if (h < 0) { _btMsg('<span style="color:#dc2626;">This file needs a Product ID column and at least one of Tags to add, Search keywords, Description or Bullets.</span>'); return; }
+      var want = [];
+      for (var r = h + 1; r < aoa.length; r++) {
+        var row = aoa[r], pid = String(row[col.pid] || '').trim();
+        if (!pid) continue;
+        var cell = function (c) { return c >= 0 ? _btText(row[c]) : ''; };
+        var w = { row: r + 1, pid: pid, add: cell(col.add), tags: cell(col.tags), desc: cell(col.desc), bul: cell(col.bul) };
+        if (w.add || w.tags || w.desc || w.bul) want.push(w);
+      }
+      if (!want.length) { _btMsg('No row in this file has text to change. Nothing to do.'); return; }
+      _bpFetch(function (prods) { _btBuild(want, prods, file.name); });
+    };
+    fr.readAsArrayBuffer(file);
+  });
+}
+
+function _btBuild(want, prods, fname) {
+  var byId = {};
+  prods.forEach(function (p) { byId[String(p.productId)] = p; });
+  var lines = [], seen = {};
+  want.forEach(function (w) {
+    var L = { row: w.row, pid: w.pid, title: '', err: '', item: null };
+    lines.push(L);
+    var p = byId[w.pid];
+    if (!p) { L.err = 'Product ID not found in your listings'; return; }
+    if (seen[w.pid]) { L.err = 'This Product ID is on row ' + seen[w.pid] + ' already'; return; }
+    seen[w.pid] = w.row;
+    L.title = p.title;
+    var curTags = _btText(p.tags), tags = curTags;
+    L.tagsNow = _btSplit(curTags).length;
+    var it = { productId: w.pid };
+    if (w.tags && w.tags !== curTags && _btSplit(w.tags).join(', ') !== _btSplit(curTags).join(', ')) {
+      tags = _btSplit(w.tags).join(', ');
+      if (tags.length > BT_TAGS_MAX) { L.err = 'Search keywords are longer than ' + BT_TAGS_MAX + ' characters'; return; }
+      it.tags = tags; L.tagsReplaced = true;
+    }
+    if (w.add) {
+      var m = _btMerge(tags, w.add);
+      L.added = m.added; L.skipped = m.skipped; L.cut = m.cut;
+      if (m.added.length) it.addTags = m.added.join(', ');
+      tags = m.text;
+    }
+    L.tagsAfter = _btSplit(tags).length;
+    if (w.desc && w.desc !== _btText(p.description)) { it.description = w.desc; L.descChg = true; }
+    if (w.bul && w.bul !== _btText(p.bullets)) { it.bullets = w.bul; L.bulChg = true; }
+    if (!it.tags && !it.addTags && !it.description && !it.bullets) { L.same = true; return; }
+    L.item = it;
+  });
+  window._btPlan = { items: lines.filter(function (l) { return l.item; }).map(function (l) { return l.item; }), lines: lines, fname: fname };
+  _btRender();
+  _btMsg('Check the preview below. Red rows are not applied. Then press Apply.');
+}
+
+function _btRender(results) {
+  var P = window._btPlan, box = document.getElementById('bt_review');
+  if (!P || !box) return;
+  var resBy = {};
+  (results || []).forEach(function (r) { resBy[r.productId] = r; });
+  var nErr = P.lines.filter(function (l) { return l.err; }).length;
+  var nSame = P.lines.filter(function (l) { return l.same; }).length;
+  var nAdd = P.lines.reduce(function (a, l) { return a + ((l.item && l.added) ? l.added.length : 0); }, 0);
+  var nDesc = P.lines.filter(function (l) { return l.descChg; }).length, nBul = P.lines.filter(function (l) { return l.bulChg; }).length;
+  var nRep = P.lines.filter(function (l) { return l.tagsReplaced; }).length;
+  var h = '<div style="font-size:13px;margin:6px 0 10px;line-height:1.6;"><b>' + _bpEsc(P.fname) + '</b>: ' + P.items.length + ' listings to change'
+    + (nAdd ? ', ' + nAdd + ' keywords to add' : '') + (nRep ? ', ' + nRep + ' keyword lists replaced' : '')
+    + (nDesc ? ', ' + nDesc + ' descriptions' : '') + (nBul ? ', ' + nBul + ' bullet lists' : '')
+    + (nSame ? ', ' + nSame + ' already up to date' : '') + (nErr ? ', <span style="color:#dc2626;font-weight:700;">' + nErr + ' not applied (see red rows)</span>' : '') + '.</div>';
+  h += '<div style="overflow:auto;max-height:60vh;border:1px solid #e5e7eb;border-radius:8px;-webkit-overflow-scrolling:touch;"><table style="border-collapse:collapse;width:100%;font-size:12.5px;">'
+    + '<thead><tr style="position:sticky;top:0;background:#131921;color:#fff;">'
+    + ['Row', 'Listing', 'Keywords now', 'Keywords after', 'Added', 'Description', 'Bullets', 'Check', results ? 'Result' : ''].map(function (t) { return '<th style="padding:7px 8px;text-align:left;white-space:nowrap;">' + t + '</th>'; }).join('')
+    + '</tr></thead><tbody>';
+  P.lines.forEach(function (L) {
+    var bg = L.err ? '#fef2f2' : (L.same ? '#f8fafc' : '#fff');
+    var rr = resBy[L.pid];
+    var resTxt = !results || L.err || L.same ? '' : (rr ? (rr.ok ? '✅ ' + _bpEsc(rr.message) : '❌ ' + _bpEsc(rr.message)) : '❌ No reply');
+    var note = L.err || (L.same ? 'No change' : '');
+    if (!L.err && L.skipped && L.skipped.length) note += (note ? '; ' : '') + L.skipped.length + ' already there';
+    if (!L.err && L.cut && L.cut.length) note += (note ? '; ' : '') + L.cut.length + ' left out (over ' + BT_TAGS_MAX + ' characters)';
+    if (L.tagsReplaced) note += (note ? '; ' : '') + 'keywords replaced';
+    h += '<tr style="background:' + bg + ';border-bottom:1px solid #eee;vertical-align:top;">'
+      + '<td style="padding:6px 8px;">' + L.row + '</td>'
+      + '<td style="padding:6px 8px;min-width:180px;">' + _bpEsc(L.title || L.pid) + '</td>'
+      + '<td style="padding:6px 8px;">' + (L.tagsNow == null ? '' : L.tagsNow) + '</td>'
+      + '<td style="padding:6px 8px;font-weight:700;">' + (L.tagsAfter == null ? '' : L.tagsAfter) + '</td>'
+      + '<td style="padding:6px 8px;min-width:160px;color:#166534;">' + _bpEsc((L.added || []).join(', ')) + '</td>'
+      + '<td style="padding:6px 8px;">' + (L.descChg ? 'Changes' : '') + '</td>'
+      + '<td style="padding:6px 8px;">' + (L.bulChg ? 'Changes' : '') + '</td>'
+      + '<td style="padding:6px 8px;color:' + (L.err ? '#dc2626' : '#4b5563') + ';">' + _bpEsc(note) + '</td>'
+      + (results ? '<td style="padding:6px 8px;">' + resTxt + '</td>' : '<td></td>')
+      + '</tr>';
+  });
+  h += '</tbody></table></div>';
+  box.innerHTML = h;
+  var ap = document.getElementById('bt_apply_btn');
+  if (ap) { ap.style.display = (P.items.length && !results) ? 'inline-block' : 'none'; ap.disabled = false; ap.textContent = '✅ Apply text changes to ' + P.items.length + ' listings'; }
+  var cl = document.getElementById('bt_clear_btn');
+  if (cl) cl.style.display = 'inline-block';
+}
+
+function ibiTextClear() {
+  window._btPlan = null;
+  var box = document.getElementById('bt_review'); if (box) box.innerHTML = '';
+  ['bt_apply_btn', 'bt_clear_btn'].forEach(function (id) { var el = document.getElementById(id); if (el) el.style.display = 'none'; });
+  ibiTextOpen();
+}
+
+function ibiTextApply() {
+  var P = window._btPlan, s = _bpSession();
+  if (!P || !P.items.length || !s) return;
+  if (!confirm('Change the text of ' + P.items.length + ' listings now?\n\nOnly search keywords, description and bullets change. Title, price, stock and photos stay as they are. Each listing is backed up first.')) return;
+  var btn = document.getElementById('bt_apply_btn');
+  btn.disabled = true;
+  var groups = [], all = [];
+  for (var i = 0; i < P.items.length; i += 20) groups.push(P.items.slice(i, i + 20));
+  var g = 0;
+  var next = function () {
+    if (g >= groups.length) {
+      try { sessionStorage.removeItem('ibi_prods_' + s.sellerId); } catch (e) {}
+      var ok = all.filter(function (r) { return r.ok; }).length;
+      window._btLastResults = all;
+      _btMsg((ok === P.items.length ? '✅ ' : '⚠️ ') + ok + ' of ' + P.items.length + ' listings updated. The shop search uses the new keywords within a few minutes.');
+      _btRender(all);
+      return;
+    }
+    btn.textContent = '⏳ Saving group ' + (g + 1) + ' of ' + groups.length + '…';
+    var grp = groups[g];
+    ibi_fetch_post({ action: 'bulkUpdateText', sellerId: s.sellerId, pin: s.pin, items: grp }, function (res) {
       if (res && res.success && Array.isArray(res.results)) all = all.concat(res.results);
       else grp.forEach(function (it) { all.push({ productId: it.productId, ok: false, message: (res && (res.message || res.error)) || 'No reply from the server, check this listing' }); });
       g++; next();
@@ -7030,7 +7247,7 @@ function resetAddForm(silent) {
   // Reset bullet counters
   [1,2,3,4,5].forEach(n => { const el=document.getElementById('bc'+n); if(el) el.textContent='0/255'; });
   const dc = document.getElementById('ap_desc_count'); if(dc) dc.textContent='0 / 2000';
-  const tc = document.getElementById('ap_tags_count'); if(tc) tc.textContent='0 / 200 bytes';
+  const tc = document.getElementById('ap_tags_count'); if(tc) tc.textContent='0 / 500 characters';
   const ic = document.getElementById('imgCountHint');  if(ic) ic.textContent='0 / 9 images added';
   document.getElementById('apFormTitle').textContent='➕ Add New Product';
   resetVariationForm();
@@ -10766,10 +10983,10 @@ function updateDescCount(val) {
 
 function updateKeywordCount(val) {
   const el  = document.getElementById('ap_tags_count');
-  const len = new TextEncoder().encode(val).length;
+  const len = String(val || '').length;   // v20.48: 500 characters, the same limit as Bulk Text
   if (el) {
-    el.textContent = len + ' / 200 bytes';
-    el.style.color = len > 190 ? '#dc2626' : len > 150 ? '#0098c9' : '#888';
+    el.textContent = len + ' / 500 characters';
+    el.style.color = len > 480 ? '#dc2626' : len > 400 ? '#0098c9' : '#888';
   }
   ibiGrowField('ap_tags');   // keep the whole keyword list on screen after a programmatic fill
 }
@@ -13441,7 +13658,7 @@ function applyAllFilters() {
     // find products listed as "pets-accessories", not just plain "pets".
     const matchCat = categoryMatches(p.category, allCategoryFilter);
     const _t = (p._familyDisplayName || p.title || '');
-    const matchQ = !allSearchQuery || _t.toLowerCase().includes(allSearchQuery) || p.category.toLowerCase().includes(allSearchQuery);
+    const matchQ = !allSearchQuery || _t.toLowerCase().includes(allSearchQuery) || p.category.toLowerCase().includes(allSearchQuery) || String(p.tags || '').toLowerCase().includes(allSearchQuery);   // v20.48: search keywords too
     const price  = _pPrice(p);
     const matchMin   = (allPriceMin === null) || price >= allPriceMin;
     const matchMax   = (allPriceMax === null) || price <= allPriceMax;
@@ -16370,6 +16587,7 @@ init();
           <button onclick="switchDashTab('catalog')"  id="tab_catalog"  class="sc-tab">📋 Catalogue</button>
           <button onclick="switchDashTab('bulk')"     id="tab_bulk"     class="sc-tab">⬆️ Bulk Upload</button>
           <button onclick="switchDashTab('price')"    id="tab_price"    class="sc-tab">💲 Bulk Price</button>
+          <button onclick="switchDashTab('text')"     id="tab_text"     class="sc-tab">📝 Bulk Text</button>
           <button onclick="switchDashTab('reviews')"  id="tab_reviews"  class="sc-tab">⭐ Reviews</button>
           <button onclick="switchDashTab('videos')"   id="tab_videos"   class="sc-tab">▶ Videos</button>
         </div>
@@ -17212,11 +17430,11 @@ init();
             <!-- ⑦ BACKEND SEARCH KEYWORDS -->
             <div style="background:#f9fafb;border-radius:10px;padding:14px;border-left:4px solid #ca8a04;">
               <label class="sc-label" style="font-size:13px;color:#ca8a04;">⑦ Backend Search Keywords <span style="color:#c00;font-size:15px;">*</span> <span style="font-size:11px;color:#888;font-weight:400;">(Mandatory)</span></label>
-              <div style="font-size:11px;color:#888;margin-bottom:6px;">Max 200 characters · Space-separated keywords · Do NOT repeat words already in title · No commas needed</div>
-              <textarea id="ap_tags" rows="2" placeholder="e.g. coconut shell kitchen eco friendly natural handmade gift" class="sc-input sc-grow" maxlength="200" oninput="updateKeywordCount(this.value)"></textarea>
+              <div style="font-size:11px;color:#888;margin-bottom:6px;">Max 500 characters · Search words buyers type, separated by spaces or commas · Do NOT repeat words already in title</div>
+              <textarea id="ap_tags" rows="2" placeholder="e.g. coconut shell kitchen eco friendly natural handmade gift" class="sc-input sc-grow" maxlength="500" oninput="updateKeywordCount(this.value)"></textarea>
               <div style="display:flex;justify-content:space-between;margin-top:4px;">
-                <div style="font-size:11px;color:#888;">Do not use brand names, ASINs, or punctuation</div>
-                <div id="ap_tags_count" style="font-size:11px;color:#888;">0 / 200 bytes</div>
+                <div style="font-size:11px;color:#888;">Do not use brand names or ASINs</div>
+                <div id="ap_tags_count" style="font-size:11px;color:#888;">0 / 500 characters</div>
               </div>
             </div>
 
@@ -17311,6 +17529,25 @@ init();
           <div id="bp_meta" style="font-size:12.5px;color:#555;margin:4px 0 10px;"></div>
           <div id="bp_review"></div>
           <div style="margin-top:14px;"><button id="bp_apply_btn" onclick="ibiPriceApply()" style="display:none;width:100%;padding:12px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:800;cursor:pointer;">✅ Apply</button></div>
+        </div>
+      </div>
+
+      <!-- ═══ BULK TEXT UPDATE (v20.48): change search keywords, description and bullets of many listings from one Excel sheet ═══ -->
+      <div id="dashTab_text" style="display:none;">
+        <div style="background:#fff;border-radius:12px;padding:20px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:6px;">
+            <h3 style="margin:0;color:#131921;">📝 Bulk Text Update</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button onclick="ibiTextDownload()" style="padding:8px 14px;background:#fff;color:#0098c9;border:1.5px solid #0098c9;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">📥 1. Download my text sheet</button>
+              <button onclick="document.getElementById('bt_file').click()" style="padding:8px 16px;background:#0098c9;color:#fff;border:none;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">📄 2. Upload filled sheet</button>
+              <button onclick="ibiTextClear()" id="bt_clear_btn" style="display:none;padding:8px 12px;background:transparent;color:#dc2626;border:1px solid #fca5a5;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;">Clear</button>
+            </div>
+          </div>
+          <p style="font-size:12.5px;color:#666;margin:0 0 10px;">Change the search keywords, description and bullets of many listings at once. Fill <b>Tags to add</b> to add search words to the ones already there (a word already there is not repeated), or edit the <b>Search keywords</b>, <b>Description</b> and <b>Bullets</b> cells. Only these change: title, price, stock, photos, sizes and status stay as they are, and each listing is backed up first.</p>
+          <input type="file" id="bt_file" accept=".xlsx,.xls,.csv" style="display:none;" onchange="ibiTextFile(this)"/>
+          <div id="bt_meta" style="font-size:12.5px;color:#555;margin:4px 0 10px;"></div>
+          <div id="bt_review"></div>
+          <div style="margin-top:14px;"><button id="bt_apply_btn" onclick="ibiTextApply()" style="display:none;width:100%;padding:12px;background:#16a34a;color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:800;cursor:pointer;">✅ Apply</button></div>
         </div>
       </div>
 

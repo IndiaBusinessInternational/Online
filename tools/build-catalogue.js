@@ -290,6 +290,9 @@ function productPage(p, slug) {
       availability: 'https://schema.org/' + (pr.inStock ? 'InStock' : 'OutOfStock'),
     },
   };
+  // v20.48: the seller's search keywords (Bulk Text tab), as schema.org keywords.
+  const kw = String(p.tags || '').split(/\s*[,;|\n]\s*/).map(x => x.trim()).filter(Boolean).join(', ');
+  if (kw) ld.keywords = kw;
   if (pr.min === pr.max) ld.offers.price = String(pr.min);
   else { ld.offers.lowPrice = String(pr.min); ld.offers.highPrice = String(pr.max); ld.offers.offerCount = undefined; }
   // Variations at different prices → ProductGroup with one Product per variation, each at its own
@@ -299,7 +302,7 @@ function productPage(p, slug) {
   if (pv.length) {
     ldMain = {
       '@context': 'https://schema.org', '@type': 'ProductGroup', name: title, image: imgs, description: desc || title,
-      productGroupID: String(p.productId || ''), brand: { '@type': 'Brand', name: p.brand || BRAND }, url: url,
+      productGroupID: String(p.productId || ''), brand: { '@type': 'Brand', name: p.brand || BRAND }, url: url, keywords: kw || undefined,
       hasVariant: pv.map(({ c, i }) => ({
         '@type': 'Product', sku: String(p.productId) + '-' + i, name: ibiCleanTitle(c.title || title, p.category),
         image: (String(c.imgs || '').split(/[|,]/).map(fixImg).filter(u => /^https?:\/\//i.test(u))[0]) || imgs[0],
