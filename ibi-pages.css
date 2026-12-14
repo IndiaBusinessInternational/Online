@@ -1,4 +1,4 @@
-/* IBI pages v20.26 (16 Nov 2026) - shared look of /software/ and /ebooks/ (storefront v20.9 design: black chrome,
+/* IBI pages v20.51 (14 Dec 2026; first v20.26 16 Nov 2026) - shared look of /software/ and /ebooks/ (storefront v20.9 design: black chrome,
    Sea Blue actions, 16px base, phones edge to edge). The home page carries its own copy of the tab-row rules. */
 :root { --sea:#006994; --sea-d:#00547A; --sea-l:#E3F3FA; --ink:#0A0D12; --ink-2:#1F2937; --muted:#4B5563; --line:#E5E7EB; --bg:#F5F6F8; }
 * { box-sizing:border-box; }

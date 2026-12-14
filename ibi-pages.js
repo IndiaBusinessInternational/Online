@@ -1,4 +1,4 @@
-/* IBI pages v20.26 (16 Nov 2026) - shared by /software/ and /ebooks/.
+/* IBI pages v20.51 (14 Dec 2026; v20.51 adds 8 live KDP eBooks to /ebooks/, first v20.26 16 Nov 2026) - shared by /software/ and /ebooks/.
    Founder 16 Nov 2026: "Show as Rupee if somebody sees from India. Show in USD if someone views from outside India."
    Region rule = the same one IBI Apps checkout uses (IBI Apps saas.js guessRegion): an Indian time zone or a
    browser language ending in -IN means India; anything else with a time zone means outside India.
@@ -6,7 +6,7 @@
    Load it in <head> WITHOUT defer, so data-region is set before the page paints (no flash of the wrong price). */
 (function () {
   'use strict';
-  var VERSION = 'v20.26';
+  var VERSION = 'v20.51';
   var KEY = 'ibi:region';
   var root = document.documentElement;
 
