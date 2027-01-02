@@ -3206,9 +3206,10 @@ window.IBI_IMGBB_KEY = 'a7f25107a84040c92604b2162818cd5d';   // ImgBB fallback k
 //   • big new feature     → bump the major:  'v4.x' → 'v5'  → 'v6'  …
 //   Also update IBI_VERSION_DATE (release date) and IBI_VERSION_NOTE (what changed).
 // ══════════════════════════════════════════════════════════
-window.IBI_VERSION      = 'v20.50';
-window.IBI_VERSION_DATE = '12 Dec 2026';
-window.IBI_VERSION_NOTE = 'The shop search box now really finds products by their search words (the words reached the page but were left out of the product list).';
+window.IBI_VERSION      = 'v20.54';
+window.IBI_VERSION_DATE = '2 Jan 2027';
+window.IBI_VERSION_NOTE = 'Every product link now shows the product name, for example #Therali-Leaves, instead of a number. Older links still open.';
+window.IBI_VERSION_NOTE_PREV69 = 'The shop search box now really finds products by their search words (the words reached the page but were left out of the product list).';
 window.IBI_VERSION_NOTE_PREV68 = 'The Bulk Text preview shows the length of the search keywords before and after, in characters.';
 window.IBI_VERSION_NOTE_PREV67 = 'Seller Central has a new Bulk Text tab: download your text sheet, add search words or edit the description and bullets of many listings, upload it, check the preview and apply. Only the text changes, and the shop search now finds a product by its search words too.';
 window.IBI_VERSION_NOTE_PREV66 = 'All leaves are under one Leaves heading, Biriyani leaves also stay under Grocery, and Fashion Jewellery shows Hydro Crystal bead chains first, then Invisible Chains.';
@@ -8194,6 +8195,107 @@ function ibiProductSlug(title) {
   return s || 'product';
 }
 
+// ── PRODUCT NAME IN THE ADDRESS (v20.54, Founder 2 Jan 2027) ─────────────────────
+// The address bar shows /#Therali-Leaves, not /#product-1. The old number was only the
+// product's place in the list on that visit, so a copied link could open another product
+// later. The name is made from the listing itself: first words of the option title (or
+// the title), up to the first comma or size. Listings that share a name get their next
+// words added (colour, age, size), so every live product has its own name.
+function _ibiLinkWords(s) {
+  return String(s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/^\s*iINTELLIGENCEi\s+/i, '').replace(/['\u2019]/g, '').replace(/&/g, ' and ').replace(/\u00d7/g, 'x')
+    .replace(/[^A-Za-z0-9.]+/g, ' ').replace(/\.(?!\d)/g, ' ').split(/\s+/).filter(Boolean);
+}
+function _ibiLinkText(p) {
+  var c = (p.variations && p.variations._matrix) ? (p.variations.combos || []) : [];
+  for (var i = 0; i < c.length; i++) if (c[i] && c[i].on !== 0 && c[i].title) return String(c[i].title);
+  return String(p.title || '');
+}
+var _IBI_LINK_END = /^(for|with|and|of|in|to|by|the|a|an|no|from|on)$/i;
+function _ibiLinkBase(p) {
+  var t = _ibiLinkText(p).replace(/^\s*iINTELLIGENCEi\s+/i, '');
+  t = t.split(/^how to/i.test(t) ? /[|(:;?]/ : /[,|(:;?]|\s[-\u2013\u2014]\s/)[0];   // book titles such as "How to Start, Earn, and ..." keep their commas
+  if (!/^how to/i.test(t)) t = t.replace(/\s+\d[\d.x\u00d7]*\s*(?:x|cm|mm|gm?|kg|ml|l|lit(?:re|er)s?|qty|pcs|packs?|pieces?|inch|ft|no|layers?)\b.*$/i, '');
+  var w = _ibiLinkWords(t), n = 7;
+  if (w.length > n) { for (var i = n - 1; i >= 3; i--) if (/^(for|with)$/i.test(w[i])) { n = i; break; } w = w.slice(0, n); }
+  while (w.length > 1 && _IBI_LINK_END.test(w[w.length - 1])) w.pop();
+  return w.length ? w : ['Product'];
+}
+function _ibiBuildLinkNames(list) {
+  var byName = {}, byPid = {}, groups = {};
+  list.slice().sort(function (a, b) { return String(a.productId) < String(b.productId) ? -1 : 1; }).forEach(function (p) {
+    if (!p || !p.productId) return;
+    var b = _ibiLinkBase(p), k = b.join('-').toLowerCase();
+    (groups[k] = groups[k] || []).push({ p: p, b: b });
+  });
+  function take(name, p) {
+    var n = name, i = 2;
+    while (byName[n.toLowerCase()]) n = name + '-' + (i++);
+    byName[n.toLowerCase()] = p.productId; byPid[p.productId] = n;
+  }
+  var later = [];
+  Object.keys(groups).forEach(function (k) {
+    var g = groups[k];
+    if (g.length === 1) { take(g[0].b.join('-'), g[0].p); return; }
+    g.forEach(function (x, gi) {
+      // The listing with its own options keeps the plain name; its twins get more words.
+      if (gi === 0 && x.p.variations && x.p.variations._matrix) { take(x.b.join('-'), x.p); return; }
+      later.push({ x: x, g: g });
+    });
+  });
+  later.forEach(function (o) {
+    // Add whole comma parts of the title until no other listing in the group has the same start.
+    var seg = function (p) { return String(p.title || '').replace(/,\s*\d+\s*Qty\s*$/i, '').split(','); };
+    var mine = seg(o.x.p), others = o.g.filter(function (y) { return y !== o.x; }).map(function (y) { return '-' + _ibiLinkWords(y.p.title).join('-').toLowerCase() + '-'; });
+    var w = [], i = 0;
+    var clash = function (words) { var k = '-' + words.join('-').toLowerCase() + '-'; return others.some(function (t) { return t.indexOf(k) === 0; }); };
+    do { w = w.concat(_ibiLinkWords(mine[i++])); } while (i < mine.length && (w.length <= o.x.b.length || clash(w)));
+    if (w.length > 14) { var n = o.x.b.length + 1; while (n < 14 && clash(w.slice(0, n))) n++; w = w.slice(0, n + (/^(cm|gm?|kg|ml|no)$/i.test(w[n] || '') ? 1 : 0)); }
+    while (w.length > 1 && _IBI_LINK_END.test(w[w.length - 1])) w.pop();
+    take(w.join('-'), o.x.p);
+  });
+  return { byName: byName, byPid: byPid };
+}
+var _ibiLinks = null, _ibiLinksFor = null;
+function _ibiLinkMap() {
+  if (!_ibiLinks || _ibiLinksFor !== products || _ibiLinks.n !== products.length) {
+    _ibiLinks = _ibiBuildLinkNames(products.filter(function (p) { return p && !p._preview && p.fromSheet; }));
+    _ibiLinks.n = products.length; _ibiLinksFor = products;
+  }
+  return _ibiLinks;
+}
+// The "#…" part for a product. A seller preview has no public name, so it keeps its number.
+function ibiProductHash(p) {
+  var n = p && p.productId && !p._preview && _ibiLinkMap().byPid[p.productId];
+  return '#' + (n || ('product-' + (p ? p.id : '')));
+}
+// The product a "#…" address means: its name, the older #product-1 and #product-PROD-… forms,
+// or a shortened name. Anything else (#track-…, #watch-…) gives null.
+function ibiProductFromHash(hash) {
+  var h = String(hash || '').replace(/^#/, '');
+  try { h = decodeURIComponent(h); } catch (e) {}
+  if (!h || /^(track|review|watch)(-|$)/i.test(h)) return null;
+  var m = /^product-(.+)$/i.exec(h), pid = null, list = products.filter(function (p) { return p && !p._preview; });
+  if (m) {
+    var byPid = list.find(function (p) { return String(p.productId || '').toUpperCase() === m[1].toUpperCase(); });
+    if (byPid) return byPid;
+    if (/^\d+$/.test(m[1])) return list.find(function (p) { return String(p.id) === m[1]; }) || null;
+  }
+  var k = _ibiLinkWords(h).join('-').toLowerCase(), map = _ibiLinkMap().byName;
+  pid = map[k];
+  if (!pid && k.indexOf('-') > 0) { var near = Object.keys(map).filter(function (n) { return n.indexOf(k + '-') === 0; }).sort()[0]; if (near) pid = map[near]; }
+  return pid ? (list.find(function (p) { return p.productId === pid; }) || null) : null;
+}
+// Open the product named in the address. The plain shop address is put underneath first, so
+// Back closes the product and shows the shop.
+function _ibiOpenFromHash() {
+  var p = ibiProductFromHash(location.hash);
+  if (!p) return false;
+  history.replaceState(null, '', location.pathname + location.search);
+  openProductPage(p.id);
+  return true;
+}
+
 window._ibiIdSeq = window._ibiIdSeq || 0;
 window._ibiIdMap = window._ibiIdMap || {};
 function _ibiIdFor(productId) {
@@ -8323,6 +8425,9 @@ function _ibiIngestCatalogue(list) {
         if (_dl) {
           var _dp = products.find(function (x) { return x.productId === decodeURIComponent(_dl); });
           if (_dp) { window._ibiDeepLinkDone = true; setTimeout(function () { openProductPage(_dp.id); }, 60); }
+        } else if (location.hash.length > 1 && ibiProductFromHash(location.hash)) {
+          // A named product link, e.g. /#Therali-Leaves (v20.54).
+          window._ibiDeepLinkDone = true; setTimeout(_ibiOpenFromHash, 60);
         }
       }
 }
@@ -8467,9 +8572,8 @@ function _ibiRefreshFromSheet(attempt, force) {
    the shopper had just selected. So the page is re-drawn ONLY when the figures it is
    showing actually moved. */
 function _ppOpenProduct() {
-  var m = /^#product-(.+)$/.exec(location.hash || '');
-  if (!m) return null;
-  var want = String(m[1]);
+  if (!window._currentPPId || !location.hash || /^#(track|review|watch)(-|$)/i.test(location.hash)) return null;
+  var want = String(window._currentPPId);
   for (var i = 0; i < products.length; i++) {
     if (String(products[i].id) === want) return products[i];
   }
@@ -8884,8 +8988,9 @@ function openProductPage(idOrProd, _isVarSwitch) {
 
   // Update URL hash (replaceState when switching variation, so the Back button
   // returns to the grid rather than stepping through every option the buyer tried).
-  if (_isVarSwitch) history.replaceState({ productId: id }, '', '#product-' + id);
-  else              history.pushState({ productId: id }, '', '#product-' + id);
+  const _ppUrl = location.pathname + ibiProductHash(p);   // the product's name, e.g. /#Therali-Leaves
+  if (_isVarSwitch) history.replaceState({ productId: id }, '', _ppUrl);
+  else              history.pushState({ productId: id }, '', _ppUrl);
   document.getElementById('ppCategory').textContent   = catName;
   document.getElementById('ppTitleShort').textContent = ibiCleanTitle(p.title).substring(0, 40) + (ibiCleanTitle(p.title).length > 40 ? '…' : '');
   document.getElementById('ppCartCount').textContent  = cart.reduce((s,i) => s+i.qty, 0);
@@ -9881,12 +9986,12 @@ function buyNowPP(id) {
 }
 
 // Share the product's REAL address (/p/<slug>/ — its own static, Google-indexable page)
-// rather than the SPA's #product-N hash, which only means something inside this session.
+// rather than the SPA's #Product-Name hash, which has no photo preview in WhatsApp.
 // Hash fallback kept for anything without a sheet productId (e.g. an unsaved preview).
 function _ppShareUrl(id) {
   const p = products.find(x => x.id === id);
   if (p && p.productId && p.title) return window.location.origin + '/p/' + ibiProductSlug(p.title) + '/';
-  return window.location.origin + window.location.pathname + '#product-' + id;
+  return window.location.origin + window.location.pathname + ibiProductHash(p || { id: id });
 }
 
 function sharePP(id, title) {
@@ -9914,7 +10019,9 @@ function addToWishlist(id) {
 // Handle browser back button
 window.addEventListener('popstate', function(e) {
   if (e.state && e.state.productId) {
-    openProductPage(e.state.productId);
+    openProductPage(e.state.productId, true);   // true = do not add a step, or Back could never leave the product pages
+  } else if (!e.state && ibiProductFromHash(location.hash)) {
+    _ibiOpenFromHash();                         // a product name typed into the address of the open shop
   } else {
     closeProductPage();
   }
@@ -9923,10 +10030,7 @@ window.addEventListener('popstate', function(e) {
 // Load product from URL hash on page load
 window.addEventListener('load', function() {
   const hash = window.location.hash;
-  if (hash.startsWith('#product-')) {
-    const id = parseInt(hash.replace('#product-', ''));
-    if (id) setTimeout(() => openProductPage(id), 500);
-  }
+  // (A product name in the address is opened by _ibiIngestCatalogue, as soon as the list is in.)
   // Handle QR code scan — auto-open order tracking
   if (hash.startsWith('#track-')) {
     const trackId = hash.replace('#track-', '');
@@ -20007,7 +20111,7 @@ function saveSellerProfile() {
     }
     var pp = $('productPageOverlay');
     if (pp && pp.style.display === 'block') {
-      var fromId = window._currentPPId || ((location.hash.match(/^#product-(.+)$/) || [])[1]) || null;
+      var fromId = window._currentPPId || null;
       if (noHistory !== 'popstate') RETURN_TO = fromId ? { productId: fromId } : null;
       pp.style.display = 'none'; try { ppStopAutoplay(); } catch (e) {}
     } else if (noHistory !== 'popstate') RETURN_TO = null;
@@ -20107,7 +20211,7 @@ function saveSellerProfile() {
     if (restore !== false && back && back.productId) {
       // came from a product page: put it back exactly as it was (its content is still rendered underneath)
       var pp = $('productPageOverlay'), prod = (typeof products !== 'undefined' ? products : []).find(function (x) { return String(x.id) === String(back.productId); });
-      if (pp && prod) { pp.style.display = 'block'; document.body.style.overflow = 'hidden'; window._currentPPId = prod.id; history.replaceState({ productId: prod.id }, '', '#product-' + prod.id); return; }
+      if (pp && prod) { pp.style.display = 'block'; document.body.style.overflow = 'hidden'; window._currentPPId = prod.id; history.replaceState({ productId: prod.id }, '', location.pathname + ibiProductHash(prod)); return; }
     }
     var pp2 = $('productPageOverlay'); if (!pp2 || pp2.style.display === 'none') document.body.style.overflow = '';
     if (/^#watch-/.test(location.hash)) history.replaceState(null, '', location.pathname);
@@ -20124,7 +20228,7 @@ function saveSellerProfile() {
   window.addEventListener('popstate', function (e) {
     var id = e.state && e.state.watchId;
     if (id) { if (!CUR || CUR.videoId !== id) ibiWatchOpen(id, 0, 'popstate'); else { var pp = $('productPageOverlay'); if (pp) pp.style.display = 'none'; document.body.style.overflow = 'hidden'; } history.replaceState(e.state, '', '#watch-' + id); }
-    else if (CUR) closeWatch(false);   // the storefront's handler has already re-opened the product page for a #product- entry
+    else if (CUR) closeWatch(false);   // the storefront's handler has already re-opened the product page for a product entry
   });
 
   // ── product page: "Watch it in action" under the details table ──

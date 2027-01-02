@@ -1,5 +1,9 @@
 # IBI eCommerce Marketplace — changelog
 
+## v20.54
+
+v20.54 — 🔗 Product name in the link (Founder 2 Jan 2027: "instead of #product-1 in the link, I should get as Therali Leaves"). The address of an open product is /#Therali-Leaves instead of /#product-1, for every product; products that share a name get colour, age or size added. Named links open the right product on a fresh visit; older #product-1 and #product-PROD-… links still open. Browser Back now steps out of product pages properly. Share button, /p/ pages, Google and Meta feeds are unchanged. Backend unchanged.
+
 ## v20.47
 
 v20.47 — 🍃 Leaves heading and jewellery order (Founder 5 Dec 2026). The Fresh Leaves heading is now Leaves; Biriyani leaves show there and also under Grocery & Food (counted once). Fashion Jewellery shows Hydro Crystal bead chains first, then other Hydro Crystal pieces, then Invisible Chains.
